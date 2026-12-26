@@ -58,7 +58,7 @@ const weapons = {
     detail: '快速拔刀斬',
     finisher: '突進穿越敵人',
     duration: [0.3, 0.28, 0.48],
-    damage: [22, 23, 47],
+    damage: [20, 20, 39],
     reach: 196,
     push: 73,
     pace: 187,
@@ -87,45 +87,88 @@ const finishers = [
   ['雷暴', '落雷後追加第二輪全場雷擊'],
 ];
 const areas = ['紅楓山門', '月影竹林', '鬼王殿'];
-const encounters = [
-  'oow',
-  'ooo ow',
-  'oow go',
-  'wwo gw',
-  'goo owg',
-  'gww ggo wg',
-  'ggw gow ggo',
-  'wgg wog ggw',
-  'b',
-];
+const encounters = ['oow', 'ooo ow', null, 'wwo gw', 'goo owg', null, 'ggw gow ggo', 'wgg wog ggw', null];
 let wave, lines;
 const types = {
   o: { type: 'oni', hp: 89, range: 126, speed: 130, power: 10, wind: 0.69, h: 143, gold: 7 },
   g: { type: 'guard', hp: 188, range: 174, speed: 112, power: 16, wind: 0.8, h: 176, gold: 13 },
   w: { type: 'wisp', hp: 67, range: 610, speed: 98, power: 9, wind: 0.88, h: 137, gold: 8 },
-  b: { type: 'boss', hp: 2260, range: 220, speed: 142, power: 28, wind: 0.76, h: 245, gold: 100 },
 };
 const upgrades = [
-  ['破軍', 0, '武器傷害 +25%', () => (hero.power += 0.25)],
-  ['疾風', 1, '攻擊速度 +15%', () => (hero.speed += 0.15)],
-  [
-    '回春',
-    2,
-    '生命上限 +30，回復 50',
-    () => {
+  { name: '破軍', icon: 0, rank: 0, tag: '武器', desc: '武器傷害 +25%', apply: () => (hero.power += 0.25) },
+  { name: '疾風', icon: 1, rank: 0, tag: '攻速', desc: '攻擊速度 +15%', apply: () => (hero.speed += 0.15) },
+  {
+    name: '回春',
+    icon: 2,
+    rank: 0,
+    tag: '生命',
+    desc: '生命上限 +30，回復 50',
+    apply: () => {
       hero.max += 30;
       heal(50);
     },
-  ],
-  ['飲血', 3, '命中回復 1 生命', () => hero.drain++],
-  ['聚靈', 4, '刀氣回復速度 +50%', () => (hero.regen += 0.5)],
-  ['天罰', 5, '絕技傷害 +50%', () => (hero.magic += 0.5)],
-  ['追影', 6, '閃避冷卻縮短 25%', () => (hero.haste *= 0.75)],
-  ['絕命', 7, '暴擊機率 +15%', () => (hero.crit += 0.15)],
-  ['劍氣', 8, '第三擊發射貫穿劍氣', () => hero.wave++],
-  ['鐵壁', 9, '每次受傷減少 3 點', () => (hero.armor += 3)],
-  ['爆裂', 10, '暴擊引爆周圍敵人', () => hero.blast++],
-  ['返魂', 11, '倒下時復活，回復 50%', () => hero.revive++],
+  },
+  {
+    name: '飲血',
+    icon: 3,
+    rank: 1,
+    tag: '吸血',
+    desc: '命中回血，按武器攻速調整',
+    apply: () => hero.drain++,
+  },
+  {
+    name: '聚靈',
+    icon: 4,
+    rank: 0,
+    tag: '刀氣',
+    desc: '刀氣回復速度 +50%',
+    apply: () => (hero.regen += 0.5),
+  },
+  { name: '天罰', icon: 5, rank: 1, tag: '絕技', desc: '絕技傷害 +50%', apply: () => (hero.magic += 0.5) },
+  {
+    name: '追影',
+    icon: 6,
+    rank: 0,
+    tag: '閃避',
+    desc: '閃避冷卻縮短 25%',
+    apply: () => (hero.haste *= 0.75),
+  },
+  { name: '絕命', icon: 7, rank: 0, tag: '暴擊', desc: '暴擊機率 +15%', apply: () => (hero.crit += 0.15) },
+  { name: '劍氣', icon: 8, rank: 2, tag: '追擊', desc: '第三擊發射貫穿劍氣', apply: () => hero.wave++ },
+  {
+    name: '鐵壁',
+    icon: 9,
+    rank: 1,
+    tag: '防禦',
+    desc: '每次受傷減少 3 點',
+    apply: () => (hero.armor += 3),
+  },
+  { name: '爆裂', icon: 10, rank: 1, tag: '暴擊', desc: '暴擊引爆周圍敵人', apply: () => hero.blast++ },
+  {
+    name: '返魂',
+    icon: 11,
+    rank: 2,
+    tag: '復活',
+    desc: '倒下時復活，回復 50%',
+    apply: () => hero.revive++,
+  },
+  { name: '血痕', icon: 3, rank: 1, tag: '流血', desc: '武器命中後流血 2 秒', apply: () => hero.bleed++ },
+  {
+    name: '逆鱗',
+    icon: 9,
+    rank: 1,
+    tag: '反擊',
+    desc: '閃避成功時反擊最近敵人',
+    apply: () => hero.counterHit++,
+  },
+  {
+    name: '狐靈',
+    icon: 4,
+    rank: 2,
+    tag: '召喚',
+    desc: '召喚狐靈，每 1.9 秒出擊',
+    apply: () => hero.spirit++,
+  },
 ];
 let W = 1280,
   H = 720,
@@ -148,21 +191,11 @@ let W = 1280,
   shake = 0,
   flash = 0,
   fade = 0;
-let save = { gold: 0, blade: 0, weapon: 'great', hp: 0, school: 0, fx: true, music: true, best: 0 };
+let save = { gold: 0, blade: 0, runs: 0, wins: 0, hp: 0, school: 0, fx: true, music: true, best: 0 };
 try {
   Object.assign(save, JSON.parse(localStorage.getItem('oniV1')));
 } catch {}
-if (!Object.hasOwn(weapons, save.weapon)) save.weapon = 'great';
-function equip(id) {
-  if (id === hero.weapon || !Object.hasOwn(weapons, id)) return;
-  // Keep spell and dodge timers intact. Already released arrows retain their payload.
-  if (hero.phase === 'attack') phase(hero, 'idle', 1);
-  hero.chain = 0;
-  hero.follow = false;
-  hero.aim = 0;
-  save.weapon = hero.weapon = id;
-  store();
-}
+delete save.weapon;
 function store() {
   try {
     localStorage.setItem('oniV1', JSON.stringify(save));
@@ -188,11 +221,11 @@ function vector() {
   return [x / n, y / n];
 }
 function reset() {
-  const max = 120 + save.hp * 10;
+  const max = 120 + save.hp * 4;
   hero = {
     hp: max,
     max,
-    power: 1 + save.blade * 0.07,
+    power: 1 + save.blade * 0.03,
     speed: 1,
     crit: 0.1,
     armor: 0,
@@ -207,8 +240,18 @@ function reset() {
     pots: 2,
     perks: [],
     type: 'hero',
-    weapon: save.weapon,
+    weapon: 'great',
+    gear: null,
+    iai: 0,
+    drainBank: 0,
+    bleed: 0,
+    counterHit: 0,
+    spirit: 0,
+    finds: Math.random() < 0.5 ? ['katana', 'bow', 'dual'] : ['katana', 'dual', 'bow'],
   };
+  elite = false;
+  treasure = null;
+  syncWeapon();
   kills = elapsed = record = 0;
   enter(0);
 }
@@ -216,6 +259,7 @@ function enter(index) {
   room = index;
   delay = combo = comboTime = freeze = shake = flash = 0;
   started = false;
+  approach = room === 0 ? 2.8 : 2;
   shots = [];
   particles = [];
   ghosts = [];
@@ -235,6 +279,9 @@ function enter(index) {
     linked: false,
     skillSchool: 0,
     echoes: [],
+    artCD: 0,
+    chargeTime: 0,
+    spiritTimer: 0,
 
     aim: 0,
     iframe: 0,
@@ -244,38 +291,41 @@ function enter(index) {
     energy: 100,
   });
   wave = 0;
-  lines = encounters[room].split(' ');
+  hazard = null;
+  hazardDelay = 2.6;
+  lines = rollWaves();
   spawnWave();
-  snd.boss(room === 8);
+  snd.boss(!!bosses[room]);
   updateStage();
 }
 // Each room has one or more waves. The first formation is fixed for a readable opening.
 function spawnWave() {
   const line = lines[wave].split('');
   const side = hero.x > W * 0.5 ? -1 : 1;
-  const boost = room === 0 || room === 8 ? 0 : 0.05 + Math.floor(room / 3) * 0.025;
+  const boost = room === 0 || bosses[room] ? 0 : 0.05 + Math.floor(room / 3) * 0.025 + (elite ? 0.06 : 0);
   if (room > 0 && room < 8)
     for (let i = line.length - 1; i > 0; i--) {
       let j = Math.floor(rand(0, i + 1));
       [line[j], line[i]] = [line[i], line[j]];
     }
   enemies = line.map((key, i) => {
-    let type = types[key],
+    let type = bosses[room] || types[key],
       max = Math.round(type.hp * (key === 'b' ? 1 : (1 + room * 0.135) * (1 + boost)));
-    let x = [0.552, 0.786, 0.674][i],
+    let x = [0.528, 0.745, 0.638][i],
       y = [0.716, 0.749, 0.642][i];
     if (room > 0) {
-      x = key === 'b' ? 0.71 : 0.55 + i * 0.125;
-      y = [0.685, 0.776, 0.652][i];
+      x = key === 'b' ? 0.69 : [0.52, 0.63, 0.738, 0.432][i];
+      y = [0.685, 0.776, 0.652, 0.803][i];
     }
     if (wave) {
-      x = side > 0 ? 0.69 + i * 0.106 : 0.31 - i * 0.106;
+      x = side > 0 ? 0.6 + i * 0.102 : 0.4 - i * 0.102;
       if (room >= 3 && i === 1 && hero.x > W * 0.22 && hero.x < W * 0.78) x = side > 0 ? 0.09 : 0.91;
       y = rand(0.65, 0.8);
       fx('pillar', x * W, y * H, 0.5, { c: '#f86d2a' });
     }
     return {
       ...type,
+      chief: !!bosses[room],
       x: x * W,
       y: y * H,
       face: x * W > hero.x ? -1 : 1,
@@ -315,6 +365,10 @@ function heal(v) {
 function action(name) {
   if (menu || delay || hero.hp <= 0) return;
   const h = hero;
+  if (name === 'art') {
+    startArt();
+    return;
+  }
   if (name === 'heal') {
     if (!h.pots || h.hp === h.max) return notifyUser(h.pots ? '生命已滿' : '回復藥已用盡');
     let amount = Math.min(h.max - h.hp, Math.round(h.max * 0.45));
@@ -344,9 +398,10 @@ function action(name) {
     phase(h, 'dash', 0.215);
     snd.play('dash');
     h.trail = 0;
+    h.reflected = false;
     h.zapped = new Set();
   }
-  if (name === 'skill' && h.phase !== 'skill') {
+  if (name === 'skill' && h.phase !== 'skill' && (h.phase !== 'art' || h.struck)) {
     if (h.energy < 100) return notifyUser('刀氣不足，普攻命中可回復');
     started = true;
     h.skillSchool = save.school;
@@ -396,7 +451,9 @@ function swing() {
   h.follow = h.pursuit > 0;
   h.pursuit = 0;
   h.combo = h.follow ? 2 : h.chain > 0 ? (h.combo + 1) % 3 : 0;
-  const duration = stats.duration[h.combo] / (h.speed + (save.school === 2 ? 0.18 : 0));
+  const duration =
+    stats.duration[h.combo] /
+    (h.speed + (save.school === 2 ? 0.18 : 0) + (h.weapon === 'dual' ? Math.min(0.32, combo * 0.02) : 0));
   phase(h, 'attack', duration);
   h.chain = duration + 0.45;
   h.trail = 0;
@@ -422,9 +479,10 @@ function fireArrow(target = nearest(), extra = null) {
     speed,
     facing: Math.sign(dx) || h.face,
     damage: extra?.amount ?? weapons.bow.damage[h.combo] * h.power,
-    extra: !!extra,
+    extra: !!extra && !extra.art,
+    art: !!extra?.art,
     school: extra?.school ?? save.school,
-    heavy: !extra && h.combo === 2,
+    heavy: !!extra?.art || (!extra && h.combo === 2),
     hit: new Set(),
   });
   if (!extra) snd.play('bow', h.combo);
@@ -440,14 +498,16 @@ function moveArrow(s, dt) {
   s.x += dt * s.vx;
   s.y += dt * s.vy;
   for (let e of enemies) {
-    if (
-      e.hp <= 0 ||
-      s.hit.has(e) ||
-      Math.hypot(e.x - s.x, (e.y - s.y) * 1.06) > (e.type === 'boss' ? 76 : 50)
-    )
+    if (e.hp <= 0 || s.hit.has(e) || Math.hypot(e.x - s.x, (e.y - s.y) * 1.06) > (e.chief ? 76 : 50))
       continue;
     s.hit.add(e);
-    hit(e, s.damage, s.extra ? 35 : s.heavy ? 160 : weapons.bow.push, s.extra ? 'echo' : 'arrow', s);
+    hit(
+      e,
+      s.damage,
+      s.extra ? 35 : s.heavy ? 160 : weapons.bow.push,
+      s.art ? 'art' : s.extra ? 'echo' : 'arrow',
+      s,
+    );
     if (s.extra || !s.heavy) return false;
     if (e === target) {
       s.target = null;
@@ -465,7 +525,7 @@ function gain(gold) {
 function hit(e, amount, force, kind = 'blade', projectile = null) {
   if (e.hp <= 0) return;
   const h = hero,
-    blade = kind === 'blade' || kind === 'arrow',
+    blade = kind === 'blade' || kind === 'arrow' || kind === 'art',
     heavy = projectile?.heavy ?? h.combo === 2,
     element = projectile?.school ?? (kind === 'skill' ? h.skillSchool : save.school),
     crit = blade && Math.random() < h.crit;
@@ -483,15 +543,28 @@ function hit(e, amount, force, kind = 'blade', projectile = null) {
     dir = projectile?.facing || Math.sign(e.x - h.x) || h.face;
   e.hp = Math.max(0, e.hp - damage);
   e.blink = 0.103;
-  if (e.type !== 'boss') e.knock = dir * force * (e.type === 'guard' ? 0.27 : 1);
+  if (!e.chief) e.knock = dir * force * (e.type === 'guard' ? 0.27 : 1);
+  if (kind === 'echo') {
+    combo++;
+    record = Math.max(record, combo);
+    comboTime = 2;
+  }
   if (blade || kind === 'skill') {
     combo++;
     record = Math.max(combo, record);
     comboTime = 2;
     if (blade) {
       if (heavy) h.link = 1.65;
-      h.energy = Math.min(100, h.energy + 6 * h.regen);
-      heal(h.drain);
+      const weight = { great: 1, bow: 1.14, katana: 0.83, dual: 0.53 }[h.weapon];
+      h.energy = Math.min(100, h.energy + 6 * weight * h.regen);
+      h.drainBank += h.drain * weight;
+      heal(Math.floor(h.drainBank));
+      h.drainBank %= 1;
+      if (kind === 'blade' && h.weapon === 'katana') h.iai = Math.min(3, h.iai + 1);
+      if (h.bleed && e.hp > 0) {
+        if (!(e.bleed > 0)) e.bleedTick = 0.49;
+        e.bleed = 2;
+      }
     }
     if (element === 0 && (heavy || kind === 'skill')) {
       e.burn = 2.2;
@@ -517,8 +590,8 @@ function hit(e, amount, force, kind = 'blade', projectile = null) {
     for (let i = 0; i < 4; i++)
       fx('coin', e.x, e.y - 35, 0.76, { vx: rand(-140, 140), vy: rand(-240, -100) });
   } else if (
-    e.type !== 'boss' &&
-    kind !== 'burn' &&
+    !e.chief &&
+    !['burn', 'bleed', 'spirit'].includes(kind) &&
     (kind === 'skill' ||
       (e.type !== 'guard' && (e.phase === 'idle' || e.phase === 'hurt' || (blade && heavy))))
   ) {
@@ -547,7 +620,7 @@ function strike() {
       if (e.hp > 0 && (s === 2 || Math.abs(e.x - x) < radius)) {
         hit(e, [focus ? 147 : 102, 70, 86][s] * h.magic, 410, 'skill');
         if (s === 1 && h.linked) e.brittle = 4;
-        if (s === 1) e.ice = e.type === 'boss' ? 1 : 3;
+        if (s === 1) e.ice = e.chief ? 1 : 3;
         fx(s === 2 ? 'bolt' : 'pillar', e.x, e.y, 0.54, { c });
       }
     burst(h.x, h.y - 70, c, 33);
@@ -634,10 +707,24 @@ function moveHero(dt) {
     [x, y] = vector();
   h.move = 0;
   resolveEchoes(dt);
-  for (let k of ['chain', 'pursuit', 'link', 'cd', 'iframe', 'blink']) h[k] = Math.max(0, h[k] - dt);
+  for (let k of ['artCD', 'chain', 'pursuit', 'link', 'cd', 'iframe', 'blink'])
+    h[k] = Math.max(0, h[k] - dt);
   h.energy = Math.min(100, h.energy + 5 * dt * h.regen);
+  if (h.spirit && (h.spiritTimer -= dt) <= 0) {
+    const target = nearest();
+    if (target) {
+      fx('familiar', target.x, target.y, 0.35, { c: '#7feefa' });
+      hit(target, 18 * h.spirit, 0, 'spirit');
+      h.spiritTimer = 1.9;
+    }
+  }
   if (h.phase === 'idle' && (pad.attack || keys.has('j') || keys.has(' ') || pad.buffer > 0)) swing();
   pad.buffer -= dt;
+  if (h.phase === 'charge') {
+    advanceCharge(dt, x, y);
+    limit(h);
+    return;
+  }
   if (h.phase === 'idle') {
     if (Math.abs(x) > 0.1) h.face = Math.sign(x);
     h.x += x * 350 * dt;
@@ -645,7 +732,8 @@ function moveHero(dt) {
     h.move = Math.hypot(x, y);
   } else {
     h.progress = Math.min(1, h.progress + dt / h.duration);
-    if (h.phase === 'attack' || h.phase === 'skill') {
+    if (h.phase === 'art') advanceArt(dt);
+    else if (h.phase === 'attack' || h.phase === 'skill') {
       if (h.phase === 'attack') {
         const e = nearest(),
           stats = weapons[h.weapon],
@@ -655,8 +743,9 @@ function moveHero(dt) {
         if (rush && h.progress >= 0.25 && h.progress <= 0.6) {
           // Integrate by progress rather than wall time so attack speed never changes reach.
           const offset = (t) => clamp((t - 0.25) / 0.19, 0, 1);
-          h.x += h.face * 184 * (offset(h.progress) - offset(h.progress - dt / h.duration));
-          h.iframe = Math.max(h.iframe, 0.065);
+          h.x +=
+            h.face * (h.follow ? 184 : 90) * (offset(h.progress) - offset(h.progress - dt / h.duration));
+          if (h.progress < 0.44) h.iframe = Math.max(h.iframe, 0.02);
           if ((h.trail -= dt) < 0) {
             h.trail = 0.025;
             ghosts.push({ ...h, life: 0.175 });
@@ -702,7 +791,16 @@ function moveHero(dt) {
 }
 function hurt(dmg, dir) {
   let h = hero;
-  if (h.iframe > 0 || h.hp <= 0) return;
+  if (h.hp <= 0) return;
+  if (h.phase === 'charge' && h.weapon === 'katana' && h.chargeTime <= 0.35) {
+    releaseArt(true);
+    flash = 0.13;
+    return;
+  }
+  if (h.iframe > 0) {
+    if (h.phase === 'dash' && !h.reflected) perfectDodge();
+    return;
+  }
   dmg = Math.max(1, Math.round(dmg * (save.school === 1 ? 0.8 : 1)) - h.armor);
   h.hp = Math.max(0, h.hp - dmg);
   h.iframe = 0.74;
@@ -728,11 +826,18 @@ function hurt(dmg, dir) {
 }
 function moveEnemy(e, dt) {
   const h = hero,
-    boss = e.type === 'boss',
+    boss = e.chief,
     ranged = e.type === 'wisp';
   e.blink = Math.max(0, e.blink - dt);
   if (e.brittle > 0) e.brittle -= dt;
   e.move = 0;
+  if (e.hp > 0 && e.bleed > 0) {
+    e.bleed -= dt;
+    if ((e.bleedTick -= dt) <= 0) {
+      e.bleedTick = 0.49;
+      hit(e, 5 * h.bleed, 0, 'bleed');
+    }
+  }
   if (e.hp > 0 && e.burn > 0) {
     e.burn -= dt;
     if ((e.tick -= dt) <= 0) {
@@ -755,16 +860,7 @@ function moveEnemy(e, dt) {
     e.face = face;
     if (e.cd <= 0 && ((dist < e.range - 15 && (ranged || Math.abs(dy) < 50)) || boss)) {
       e.mode = ranged ? 'orb' : 'swing';
-      if (boss) {
-        if (!e.rage && e.hp <= e.max * 0.5) {
-          e.rage = true;
-          notifyUser('鬼王狂怒');
-          burst(e.x, e.y - 100, '#ff3528', 33);
-        }
-        e.turn++;
-        if (e.turn % 3 === 0 && dist < 318) e.mode = 'nova';
-        else if (dist > e.range || Math.abs(dy) > 60 || e.turn % 3 === 2) e.mode = 'rain';
-      }
+      if (boss) chiefMove(e, dx, dy);
       if (ranged) e.turn++;
       // A teal pulse marks the three-shot fan. Both casters lock aim before the windup.
       e.fan =
@@ -805,7 +901,8 @@ function moveEnemy(e, dt) {
           });
         }
       }
-      if (e.mode === 'rain' || e.mode === 'nova') {
+      if (['rush', 'spread', 'blink'].includes(e.mode)) extraPattern(e);
+      else if (e.mode === 'rain' || e.mode === 'nova') {
         const nova = e.mode === 'nova',
           radius = nova ? 323 : 110;
         let tx = nova ? e.x : e.tx,
@@ -853,7 +950,12 @@ function update(dt) {
   shake = Math.max(0, shake - dt * 35);
   flash -= Math.sign(flash) * Math.min(Math.abs(flash), dt);
   fade = Math.max(0, fade - 2 * dt);
-  if (!started) return;
+  if (!started) {
+    if (!maps[Math.floor(room / 3)].complete && time < 6) return;
+    approach = Math.max(0, approach - dt);
+    if (approach > 0) return;
+    started = true;
+  }
   if (delay > 0) {
     if ((delay -= dt) <= 0) finishRoom();
     return;
@@ -865,6 +967,7 @@ function update(dt) {
   elapsed += dt;
   if ((comboTime -= dt) <= 0) combo = 0;
   moveHero(dt);
+  if (elite) advanceHazard(dt);
   for (let e of enemies) {
     if (e.hp > 0 && e.phase === 'idle')
       for (let o of enemies)
@@ -888,7 +991,7 @@ function update(dt) {
       for (let e of enemies)
         if (!s.hit.has(e) && Math.abs(e.x - s.x) < 37 && Math.abs(e.y - s.y) < 78) {
           s.hit.add(e);
-          hit(e, 30 * hero.wave, 120, 'wave');
+          hit(e, 30 * hero.wave * hero.power, 120, 'wave');
         }
     } else if (Math.hypot(hero.x - s.x, (hero.y - s.y) * 1.45) < 48) {
       hurt(s.damage, Math.sign(s.vx));
@@ -897,6 +1000,7 @@ function update(dt) {
     return s.x > -50 && s.x < W + 50 && s.y > 0 && s.y < H + 50;
   });
   if (hero.hp <= 0 || !enemies.some((e) => e.hp)) {
+    hazard = null;
     if (hero.hp > 0) {
       shots = [];
       hero.echoes = [];

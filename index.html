@@ -10,13 +10,13 @@
 <link rel="icon" href="assets/oni192.png">
 <link rel="apple-touch-icon" href="assets/oni192.png">
 <link rel="preload" href="assets/1.webp" as="image">
-<link rel="preload" href="assets/brush.woff" as="font" crossorigin>
+<link rel="preload" href="assets/brush.woff?v=4" as="font" crossorigin>
 <style>
   html, body { overscroll-behavior: none; }
   /* Older WebKit supports manipulation but may ignore touch-action: none. */
   * { touch-action: manipulation; }
 </style>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <canvas id="world"></canvas>
@@ -28,7 +28,7 @@
     </div>
     <button class="face ring" data-open="bag" aria-label="角色資料"><canvas id="portrait" width="240" height="240"></canvas><b id="lv">Lv.1</b></button>
     <button id="school" data-open="schools" aria-label="選擇流派"><svg viewBox="0 0 36 44"><path fill="currentColor" d="M17 1C22 17 5 14 7 28Q3 25 4 18C-6 33 7 42 16 42Q6 35 18 23Q16 29 22 31L24 27Q28 36 19 42C35 40 39 21 28 13Q31 22 25 23Q27 8 17 1"/></svg><span>赤炎流</span><i></i></button>
-    <button id="weapon" data-open="weapons" aria-label="切換武器"><i class="tile gear great"></i><span>大刀</span><b></b></button>
+    <button id="weapon" data-open="weapons" aria-label="查看武器"><i class="tile gear great"></i><span>大刀</span><b></b></button>
   </header>
   <div id="stage"><div class="brush"></div><section><b id="num">1-1</b><span id="place">紅楓山門</span></section><div id="steps"></div></div>
   <div id="tools">
@@ -48,6 +48,8 @@
   <button id="attack" class="act ring" aria-label="大刀連斬"><i class="tile gear great"></i></button>
   <button id="dash" class="act ring" aria-label="閃避"><i class="tile dash"></i><em></em></button>
   <button id="skill" class="act ring" aria-label="流派絕技"><i class="tile fire"></i><em></em></button>
+  <button id="art" class="act ring" aria-label="蓄力武技"><i class="tile perk"></i><em></em><b>武技</b></button>
+  <div id="incoming"></div>
   <button id="heal" class="act ring" aria-label="回復藥"><i class="tile heal"></i><strong>2</strong></button>
   <div id="notice"></div>
   <div id="shade" hidden><div id="modal"></div></div>
@@ -67,11 +69,13 @@
     }
   })();
 </script>
-<script src="hero.js"></script>
-<script src="monsters.js"></script>
-<script src="audio.js"></script>
-<script src="game.js"></script>
-<script src="render.js"></script>
-<script src="ui.js"></script>
+<script src="hero.js?v=4"></script>
+<script src="monsters.js?v=4"></script>
+<script src="audio.js?v=4"></script>
+<script src="chest.js?v=4"></script>
+<script src="game.js?v=4"></script>
+<script src="adventure.js?v=4"></script>
+<script src="render.js?v=4"></script>
+<script src="ui.js?v=4"></script>
 </body>
 </html>

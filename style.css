@@ -1,6 +1,6 @@
 @font-face {
   font-family: brush;
-  src: url(assets/brush.woff);
+  src: url(assets/brush.woff?v=4);
 }
 * {
   box-sizing: border-box;
@@ -494,8 +494,6 @@ header {
 }
 #boss {
   display: none;
-}
-#boss {
   left: 50%;
   transform: translateX(-50%);
   top: 103px;
@@ -851,23 +849,6 @@ hr {
   position: absolute;
   inset: -8px;
 }
-.card.weapon {
-  width: 222px;
-  padding: 26px 8px 23px;
-}
-.card.weapon .tile {
-  width: 132px;
-  height: 132px;
-}
-.card.weapon small {
-  margin: 8px auto 14px;
-  letter-spacing: 4px;
-}
-.card.weapon .tag {
-  border-top: 1px solid #db945d66;
-  padding-top: 16px;
-  margin: 15px 20px 0;
-}
 .guide p {
   line-height: 1.85;
 }
@@ -962,4 +943,104 @@ hr {
   margin: 22px 0;
   color: #ffe49a;
   font-size: 19px;
+}
+#art {
+  --x: 213px;
+  --y: 222px;
+  --d: 100px;
+}
+#art b {
+  position: absolute;
+  bottom: -8px;
+  border: 1px solid #ffe49e;
+  background: linear-gradient(#452936, #20121c);
+  border-radius: 5px;
+  font: bold 21px/28px var(--title);
+  color: #ffdf9d;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+#incoming:not(:empty) ~ #notice {
+  visibility: hidden;
+}
+#art.perfect {
+  outline: 4px solid #fff9b7;
+  box-shadow: 0 0 26px 7px #ffb31c;
+}
+#incoming:not(:empty) {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 62px;
+  color: #fff3c6;
+  text-shadow: 1px 2px #221016;
+  background: url(assets/ink.svg) center / 100% 100%;
+  font: bold 28px var(--title);
+  letter-spacing: 3px;
+  pointer-events: none;
+}
+.chestFrame {
+  display: block;
+  margin: -14px auto 4px;
+  width: 368px;
+  height: 276px;
+}
+.chestFrame canvas {
+  width: 100%;
+  height: 100%;
+}
+.prize {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 32px;
+  padding: 23px 26px;
+  margin: 21px auto 23px;
+  min-width: 620px;
+  background: #130e1899;
+  border: 1px solid #c68d48;
+  border-radius: 5px;
+}
+.prize .tile {
+  width: 132px;
+  height: 132px;
+  flex: none;
+  outline: 3px solid #f5c371;
+  box-shadow: 0 0 25px #ffbb3d55;
+}
+.prize h3 {
+  margin-bottom: 6px;
+}
+.prize p {
+  margin-top: 8px;
+}
+.rank1,
+.card small.rank1 {
+  color: #73e4ff;
+}
+.rank2,
+.card small.rank2 {
+  color: #ffc04e;
+  text-shadow: 0 0 12px #f66432;
+}
+.rank0,
+.card small.rank0 {
+  color: #c8c6c4;
+}
+#modal:has(.moveList) {
+  padding: 21px 36px;
+}
+#modal .artTip {
+  margin: 7px auto;
+  color: #f8d691;
+}
+#modal .moveList {
+  margin-top: 6px;
+}
+#modal .moveList + .row {
+  margin-top: 11px;
+}
+#modal .move {
+  padding: 7px 14px;
 }

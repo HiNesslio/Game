@@ -7,7 +7,7 @@
   const tau = Math.PI * 2;
   const ratio = (semitones) => 2 ** (semitones / 12);
   const clips = new Map();
-  const weapons = new Set(['swing', 'katana', 'dual', 'bow']);
+  const weapons = new Set(['swing', 'katana', 'dual', 'bow', 'art']);
   const effects = new Set(),
     notes = new Set();
   const last = new Map();
@@ -42,8 +42,7 @@
       for (let i = 0; i < n; i++) {
         phase += (tau / rate) * (hz + bend);
         bend *= glide;
-        data[offset + i] +=
-          Math.sin(phase) * amp * Math.min(1, i / (rate * attack), (n - 1 - i) / 240);
+        data[offset + i] += Math.sin(phase) * amp * Math.min(1, i / (rate * attack), (n - 1 - i) / 240);
         amp *= decay;
       }
     }
@@ -149,6 +148,63 @@
         if (finisher) air(0.036, 3200, 160, 0.313, 0.46, 0.028);
         break;
       }
+      case 'chest':
+        // Latch, heavy wooden hinge and an ascending shower of coin chimes.
+        air(0, 4110, 900, 0.052, 0.62, 0.002);
+        ring(0, 304, 0.118, 0.42, 280);
+        ring(0.044, 115, 0.25, 0.38, 62);
+        air(0.047, 365, 1510, 0.47, 0.43, 0.088);
+        [330, 440, 660, 880, 988, 1320].forEach((hz, i) =>
+          chime(0.18 + i * 0.052, hz, 0.29 - i * 0.021, 1.07),
+        );
+        for (let i = 0; i < 5; i++) chime(0.49 + i * 0.061, [1760, 1320, 1980, 2217, 2640][i], 0.071, 0.42);
+        break;
+      case 'charge':
+        air(0, 580, 3050, 0.309, 0.37, 0.061);
+        ring(0, 440, 0.29, 0.23, -195, 0.02);
+        chime(0.042, 1320, 0.18, 0.42);
+        chime(0.057, 1760, 0.11, 0.38);
+        break;
+      case 'art0':
+        // A slab of iron hits stone; rubble trails behind the initial crack.
+        whoosh(0, 1.12, 0.8);
+        drum(0.098, 52, 1.25);
+        air(0.095, 3410, 130, 0.174, 0.77, 0.002);
+        air(0.107, 820, 92, 0.69, 0.93, 0.007);
+        ring(0.101, 104, 0.56, 0.48, 210);
+        for (let i = 0; i < 5; i++)
+          air(0.195 + i * 0.048, 1550 + i * 306, 282, 0.085, 0.33 - i * 0.041, 0.002);
+        break;
+      case 'art1':
+        // Three offset flights share a low string resonance.
+        ring(0, 162, 0.56, 0.43, 190);
+        [0, 0.067, 0.14].forEach((at, i) => {
+          const f = 325 + i * 115;
+          air(at, 3750, 1040, 0.066, 0.46, 0.002);
+          air(at + 0.019, 1830 + i * 314, 275, 0.28, 0.74, 0.032);
+          ring(at, f, 0.21, 0.16, 196);
+          ring(at + 0.027, f * 2, 0.25, 0.092, 93, 0.014);
+        });
+        break;
+      case 'art2':
+        // A sheathed blade snaps out with a sharp, lingering steel overtone.
+        air(0, 2740, 4520, 0.091, 0.67, 0.011);
+        air(0.015, 1360, 156, 0.318, 0.91, 0.015);
+        ring(0.022, 141, 0.33, 0.4, 421, 0.004);
+        ring(0.036, 1360, 0.86, 0.205, 361);
+        ring(0.037, 1368, 0.75, 0.09, 339);
+        ring(0.039, 3370, 0.29, 0.081, 185);
+        air(0.267, 3120, 430, 0.117, 0.39, 0.004);
+        ring(0.27, 372, 0.101, 0.23, 30);
+        break;
+      case 'art3':
+        air(0, 430, 119, 0.64, 0.72, 0.073);
+        [1190, 1700, 1410, 1890, 1230, 1830].forEach((hz, i) => {
+          shortBlade(i * 0.064, hz, i < 4 ? 0.84 : 1.03);
+          ring(i * 0.064 + 0.015, hz * 0.72, 0.18, 0.088, 138);
+        });
+        drum(0.35, 96, 0.67);
+        break;
       case 'equip':
         ring(0, 265, 0.11, 0.25, 145);
         air(0, 750, 2250, 0.129, 0.48, 0.012);
@@ -425,9 +481,7 @@
       if (last.has(key) && now - last.get(key) < cooldown) return;
       last.set(key, now);
       const speed =
-        weapon || /^(hit|crit|enemy|shoot|kill|dash)$/.test(name)
-          ? 0.946 + Math.random() * 0.108
-          : 1;
+        weapon || /^(hit|crit|enemy|shoot|kill|dash)$/.test(name) ? 0.946 + Math.random() * 0.108 : 1;
       voice(key, false, now, speed);
     },
   };

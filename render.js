@@ -28,10 +28,24 @@ function resize() {
   W = innerWidth / scale;
   H = innerHeight / scale;
   if (hero) {
-    for (let e of [hero, ...enemies, ...shots, ...ghosts, ...particles]) {
+    const locations = [
+      hero,
+      ...enemies,
+      ...shots,
+      ...ghosts,
+      ...particles,
+      ...hero.echoes.filter((e) => e.x != null),
+    ];
+    if (hazard) locations.push(hazard);
+    for (let e of locations) {
       e.x *= W / w;
       if (e.origin != null) e.origin *= W / w;
       e.y *= H / h;
+      if (e.destination != null) {
+        e.destination *= W / w;
+        e.destinationY *= H / h;
+        e.originY *= H / h;
+      }
       if (e.tx != null) {
         e.tx *= W / w;
         e.ty *= H / h;
@@ -135,6 +149,36 @@ function ambient(front) {
 }
 function warning(e) {
   let { x, y, progress: p, face: f } = e;
+  if (e.mode === 'rush') {
+    const l = Math.min(x, e.tx) - 81,
+      w = Math.abs(e.tx - x) + 162,
+      top = (y + e.ty) / 2 - 75;
+    ctx.fillStyle = '#ff271346';
+    ctx.fillRect(l, top, w, 150);
+    ctx.strokeStyle = '#ffc16c';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(l, top, w, 150);
+    ctx.fillStyle = '#ff441b64';
+    ctx.fillRect(f > 0 ? l : l + w * (1 - p), top, w * p, 150);
+    return;
+  }
+  if (e.mode === 'spread') {
+    const a = Math.atan2(e.ty - y, e.tx - x);
+    ctx.save();
+    ctx.translate(x, y - 58);
+    ctx.rotate(a);
+    for (let i = -2; i <= 2; i++) {
+      const d = 440 * p;
+      ctx.strokeStyle = '#6bffff99';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(i * 0.21) * d, Math.sin(i * 0.21) * d);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
   if (e.mode === 'orb') {
     glow(x + f * 41, y - 59, 26 + 22 * p, '#24f7d4');
     oval(x + f * 41, y - 59, 4 + 10 * p, 4 + 10 * p, '#e1fff7');
@@ -144,8 +188,8 @@ function warning(e) {
     ry = 58,
     tx = x + f * r * 0.74,
     ty = y;
-  if (e.mode === 'rain') {
-    r = 110;
+  if (e.mode === 'rain' || e.mode === 'blink') {
+    r = e.mode === 'blink' ? 180 : 110;
     ry = r / 2.6;
     tx = e.tx;
     ty = e.ty;
@@ -180,6 +224,49 @@ function paintSprite(player, e, ghost) {
     c.fillRect(-345, -350, 690, 540);
     c.restore();
     ctx.drawImage(spriteLayer, -345, -350);
+  }
+}
+function artGlow(e) {
+  const p = e.progress,
+    c = school().color;
+  if (e.phase === 'charge') {
+    const gold = artLevel() === 3;
+    ctx.save();
+    ctx.translate(0, -58);
+    for (let i = 0; i < 12; i++) {
+      const f = (time * 1.5 + i * 0.38) % 1,
+        a = (i * pi) / 6,
+        dist = 36 + (1 - f) * 91;
+      const x = Math.cos(a) * dist,
+        y = Math.sin(a) * dist * 0.7;
+      ctx.strokeStyle = gold ? '#fff18d' : c;
+      ctx.lineWidth = 2.5;
+      ctx.globalAlpha = 1 - f;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(0.8 * x, 0.8 * y);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.fillStyle = '#181122';
+    ctx.fillRect(-54, -162, 108, 13);
+    if (e.weapon === 'bow') {
+      ctx.fillStyle = '#ffb61b';
+      ctx.fillRect(1, -160, 30, 9);
+    }
+    ctx.fillStyle = gold ? '#ffffaa' : c;
+    ctx.fillRect(-51, -160, Math.min(102, e.weapon === 'bow' ? 100 * e.chargeTime : 102 * p), 9);
+  } else if (e.phase === 'art') {
+    if (e.weapon === 'great' && p > 0.12 && p < 0.62)
+      arc(9, -55, 206, -2.46, Math.min(0.37, -2.46 + (p - 0.12) * 12), c, 108, (0.62 - p) * 4);
+    if (e.weapon === 'dual' && p > 0.2 && p < 0.85) {
+      ctx.save();
+      ctx.translate(0, -52);
+      ctx.scale(1, 0.24);
+      for (let i of [0, pi]) arc(0, 0, 151, i + p * 19 - 2.86, i + p * 19, c, 58, 1);
+      ctx.restore();
+    }
+    if (e.weapon === 'bow') glow(60, -67, 48, c + '99');
   }
 }
 function weaponTrail(e) {
@@ -274,8 +361,7 @@ function actor(e, ghost = false) {
   let player = e.type === 'hero',
     p = e.progress,
     f = e.face;
-  const s =
-    (player ? 1.16 : e.type === 'boss' ? 1.02 : e.type === 'wisp' ? 1.21 : 1.09) + (e.y / H - 0.71) * 0.58;
+  const s = (player ? 1.16 : e.chief ? 1.02 : e.type === 'wisp' ? 1.21 : 1.09) + (e.y / H - 0.71) * 0.58;
   ctx.save();
   ctx.translate(e.x, e.y);
   if (e.phase === 'dead') ctx.globalAlpha = 1 - p;
@@ -284,6 +370,7 @@ function actor(e, ghost = false) {
   if (player) {
     if (e.iframe > 0 && e.phase === 'idle' && Math.sin(time * 38) > 0) ctx.globalAlpha = 0.52;
     paintSprite(true, e, ghost);
+    if (!ghost) artGlow(e);
     if (!ghost && (e.phase === 'attack' || e.phase === 'skill')) weaponTrail(e);
   } else {
     paintSprite(false, e, ghost);
@@ -309,7 +396,7 @@ function enemyHUD(e) {
   }
   if (e.burn > 0) glow(x, e.y - 55, 68, '#ff540892');
   if (e.ice > 0) oval(x, e.y - e.h * 0.41, 54, e.h * 0.47, '#6adcff69', '#c0ffff');
-  if (e.type !== 'boss') {
+  if (!e.chief) {
     let w = e.type === 'guard' ? 85 : 65;
     ctx.fillStyle = '#1d101a';
     ctx.fillRect(x - w / 2 - 2, y - 2, w + 4, 10);
@@ -335,6 +422,39 @@ function effect(p) {
   ctx.translate(p.x, p.y);
   ctx.globalAlpha = Math.min(1, 2 - 2 * u);
   switch (p.kind) {
+    case 'draw': {
+      ctx.translate(0, -69);
+      ctx.scale(p.dir, 1);
+      ctx.rotate(-0.08);
+      for (const i of [-1, 0, 1]) {
+        ctx.save();
+        ctx.rotate(i * 0.11);
+        const w = p.r * (0.85 + 0.15 * u);
+        oval(0, 0, w, (i ? 4 : 16) * (1 - u), p.c + 'aa');
+        oval(0, 0, w, 3 * (1 - u), '#fffee7');
+        ctx.restore();
+      }
+      break;
+    }
+    case 'impact': {
+      ctx.scale(p.dir, 1);
+      for (let i = -4; i < 5; i++) {
+        const a = i * 0.3,
+          d = p.r * 0.65 * Math.sqrt(u);
+        ctx.fillStyle = i % 2 ? p.c : '#ffe898';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(d * Math.sin(a), -d * Math.cos(a) * (i % 2 ? 0.59 : 1));
+        ctx.lineTo(25 + i * 10, 0);
+        ctx.fill();
+      }
+      break;
+    }
+    case 'familiar': {
+      glow(0, -67, 60, p.c);
+      arc(0, -67, 65, -pi, 1, p.c, 31, 1 - u);
+      break;
+    }
     case 'spin':
       ctx.translate(0, -51);
       ctx.scale(1, 0.28);
@@ -404,13 +524,28 @@ function draw() {
   if (shake > 0) ctx.translate(rand(-shake, shake), rand(-shake, shake));
   const bw = Math.max(W, H * 1.9);
   if (bg.naturalWidth) ctx.drawImage(bg, (W - bw) / 2 - 10, -10, bw + 20, H + 20);
+  else {
+    ctx.fillStyle = '#261822';
+    ctx.fillRect(-12, -12, W + 24, H + 24);
+  }
   ambient(false);
   let list = [...enemies, hero].sort((a, b) => a.y - b.y);
+  if (hazard) drawSeal(hazard);
   for (let e of enemies) if (e.phase === 'wind' && !e.ice) warning(e);
   for (let e of list) {
-    let r = e.type === 'boss' ? 102 : e.type === 'wisp' ? 36 : 64;
+    let r = e.chief ? 102 : e.type === 'wisp' ? 36 : 64;
     oval(e.x, e.y, r, 14, '#100c1b68');
     oval(e.x, e.y, r * 0.73, 9, '#160e1c99');
+  }
+  if (hero.spirit) {
+    const x = hero.x - hero.face * 99,
+      y = hero.y - 88 + Math.sin(time * 4) * 9;
+    glow(x, y - 25, 46, '#60ffff');
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(-hero.face * 0.39, 0.39);
+    drawMonster(ctx, { type: 'wisp', time, move: 0, phase: 'idle', progress: 0 });
+    ctx.restore();
   }
   for (let g of ghosts) actor(g, true);
   for (let e of list) actor(e);
@@ -435,6 +570,28 @@ function draw() {
     ctx.globalAlpha = fade || Math.abs(flash);
     ctx.fillStyle = fade ? '#100d19' : flash > 0 ? '#fffcdc' : '#ff1922';
     ctx.fillRect(-15, -15, W + 30, H + 30);
+  }
+  ctx.restore();
+}
+
+function drawSeal(z) {
+  const p = z.age / z.duration,
+    col = z.thunder ? '#bc6fff' : '#ff391f';
+  ctx.save();
+  ctx.translate(z.x, z.y);
+  ctx.scale(1, 1 / 2.6);
+  const r = z.r;
+  oval(0, 0, r, r, col + '50', '#fff7bd', 4);
+  oval(0, 0, r * p, r * p, col + '91', col, 6);
+  ctx.rotate(p * pi);
+  for (let n = 0; n < 8; n++) {
+    ctx.rotate(pi / 4);
+    ctx.fillStyle = '#ffedbe';
+    ctx.beginPath();
+    ctx.moveTo(0, r - 33);
+    ctx.lineTo(11, r - 6);
+    ctx.lineTo(-11, r - 6);
+    ctx.fill();
   }
   ctx.restore();
 }

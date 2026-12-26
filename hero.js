@@ -230,20 +230,35 @@
     dot(white, 15, -0.5, 1.4);
   }
 
-  function katana(a, fire) {
+  // A hand-painted four-point glint expands once the charge reaches its cue.
+  function glintAt(a, x, y, power, t, color) {
+    if (power < 0.01) return;
+    const pulse = power * (0.86 + 0.14 * sin(t * 16));
+    a.at(x, y, -0.15, pulse, pulse);
+    a.f(color + '59', 'M-28 0L-5 -4L0 -20L5 -4L28 0L5 4L0 20L-5 4Z');
+    a.f(white, 'M-24 0L-2 -1.9L0 -16L2 -1.9L24 0L2 1.9L0 16L-2 1.9Z');
+    a.dot(white, 0, 0, 3.4);
+    a.dot(gold, -9, -6, 1.5);
+    a.dot(gold, 9, 7, 1.8);
+    a.end();
+  }
+
+  function katana(a, fire, sheathed = false) {
     const { p, l, f, dot } = a;
     // Woven grip and silver hamon along the curved edge.
     p(shadow, 'M-32 -5 L11 -4 L11 4 L-32 5Z');
     f(red, 'M-27 0 L-23 -4 L-19 0 L-23 4Z M-18 0 L-14 -4 L-10 0 L-14 4Z M-9 0 L-5 -4 L-1 0 L-5 4Z');
     f(gold, 'M-32 -4 L-28 -4 L-28 4 L-32 4Z M4 -4 L9 -4 L9 4 L4 4Z');
-    p('#595a80', 'M12 -6 Q81 -5 128 -18 Q122 -8 111 -4 Q78 5 12 6Z', 2.8);
-    f('#c9d8ff', 'M22 -1 Q81 -2 124 -15 L117 -10 Q88 -2 48 1 L27 3Z');
-    f(white, 'M21 2 Q83 2 119 -12 L125 -16 Q121 -7 104 -3 Q70 5 20 6Z');
-    f(ink, 'M21 -5 Q75 -4 112 -13 L93 -8 L102 -8 L72 -4 L81 -4 L57 -1 L61 -3 L21 1Z');
-    f(fire, 'M18 -5 L44 -4 L40 -2 L65 -4 L59 -2 L95 -8 L86 -5 L111 -11 Q86 -3 45 0 L47 -2 L18 2Z');
-    l(white, 1.25, 'M50 -4 L45 1 M93 -11 L90 -5');
-    p(gilt, 'M12 -6 L24 -6 L20 5 L12 6Z', 1.8);
-    f(gold, 'M14 -5 L22 -5 L20 -1 L14 1Z');
+    if (!sheathed) {
+      p('#595a80', 'M12 -6 Q81 -5 128 -18 Q122 -8 111 -4 Q78 5 12 6Z', 2.8);
+      f('#c9d8ff', 'M22 -1 Q81 -2 124 -15 L117 -10 Q88 -2 48 1 L27 3Z');
+      f(white, 'M21 2 Q83 2 119 -12 L125 -16 Q121 -7 104 -3 Q70 5 20 6Z');
+      f(ink, 'M21 -5 Q75 -4 112 -13 L93 -8 L102 -8 L72 -4 L81 -4 L57 -1 L61 -3 L21 1Z');
+      f(fire, 'M18 -5 L44 -4 L40 -2 L65 -4 L59 -2 L95 -8 L86 -5 L111 -11 Q86 -3 45 0 L47 -2 L18 2Z');
+      l(white, 1.25, 'M50 -4 L45 1 M93 -11 L90 -5');
+      p(gilt, 'M12 -6 L24 -6 L20 5 L12 6Z', 1.8);
+      f(gold, 'M14 -5 L22 -5 L20 -1 L14 1Z');
+    }
     p(rust, 'M6 -10 L12 -14 L17 -10 L14 -5 L14 6 L16 10 L11 14 L6 10 L8 4 L8 -5Z');
     l(gold, 2.1, 'M7 -9 L11 -12 L15 -10 M8 9 L11 12 L14 10 M10 -6 L10 6');
     dot(ink, 11, 0, 4);
@@ -472,9 +487,9 @@
 
   function archer(q, aim) {
     const { c, a, t, u, attack, color, wind, drive, lean, run, breath, dash, local } = q;
-    const draw = attack ? ease(u, 0, 0.37) : 0;
-    const release = attack ? ease(u, 0.44, 0.51) : 0;
-    const follow = attack ? ease(u, 0.57, 0.97) : 0;
+    const draw = q.special ? (q.charge ? ease(u, 0, 0.8) : 1) : attack ? ease(u, 0, 0.37) : 0;
+    const release = q.special ? (q.charge ? 0 : ease(u, 0.28, 0.36)) : attack ? ease(u, 0.44, 0.51) : 0;
+    const follow = q.charge ? 0 : attack ? ease(u, 0.57, 0.97) : 0;
     const pull = draw - release;
     const hold = draw - follow;
     const angle = mix(0.3 + dash * 0.54 - 0.03 * breath, aim, hold) - lean;
@@ -483,7 +498,8 @@
     const flex = 0.185 * pull;
     const tipX = -24 * cos(flex) - 55 * sin(flex);
     const tipY = (55 * cos(flex) - 24 * sin(flex)) * 0.91;
-    const oscillation = release * 5 * sin((u - 0.51) * 70) * Math.exp(-13 * (u - 0.51));
+    const recoil = u - (q.special ? 0.36 : 0.51);
+    const oscillation = release * 5 * sin(recoil * 70) * Math.exp(-13 * recoil);
     const nock = tipX - 4 - 22 * pull + oscillation;
     const hand = nock - 31 * (release - follow);
     const hx = gx + hand * cos(angle),
@@ -512,17 +528,63 @@
     a.end();
     glove(a, gx, gy, angle);
     face(c, a, t, run, lean, drive, breath);
-    if (!attack || u < 0.44 || u > 0.78) {
+    if (!attack || q.charge || u < (q.special ? 0.36 : 0.44) || u > 0.78) {
       a.at(gx + nock * cos(angle), gy + nock * sin(angle), angle);
-      if (attack && u > 0.78) c.globalAlpha *= ease(u, 0.78, 0.96);
+      if (attack && !q.charge && u > 0.78) c.globalAlpha *= ease(u, 0.78, 0.96);
       arrow(a, color);
+      if (q.special) glintAt(a, 72, 0, q.spark, t, color);
       a.end();
     }
     frontArm(a, hx, hy, 0, wind, [2 - 27 * hold, -10 - 14 * hold + 6 * sin(angle)]);
     glove(a, hx, hy, angle);
   }
 
+  // The guard and hilt point forward on the belt. During the draw the edge
+  // comes out of the scabbard toward the viewer before sweeping into profile.
+  function iaijutsu(q) {
+    const { c, a, t, u, color, wind, drive, lean, run, breath, local, charge, spark } = q;
+    const seat = charge ? ease(u, 0, 0.31) : 1;
+    const pull = charge ? 0 : ease(u, 0.12, 0.36);
+    const returnToGuard = charge ? 0 : ease(u, 0.67, 1);
+    const sheathed = seat * (1 - pull);
+    const ready = seat * (1 - returnToGuard);
+    const follow = charge ? 0 : ease(u, 0.36, 0.53) - returnToGuard;
+    const [sx, sy] = local(-6 - 13 * pull, -43 + 6 * wind);
+    const sheathAngle = 0.14 - lean - 0.1 * drive + 0.04 * breath;
+    const sheathX = mix(-1, sx, ready);
+    const sheathY = mix(-8, sy, ready);
+    // Axial foreshortening hides the edge at the instant of sheathing.
+    const projected = Math.cos(PI * (1 - sheathed));
+    const bladeHidden = projected >= 0;
+    const angle = mix(-0.44 + 0.045 * breath, 0.11 + 0.17 * follow, ready) - lean;
+    const [gx, gy] = local(
+      mix(30, 16 + 35 * pull, ready),
+      mix(-52 + 1.4 * breath, -41 + 6 * wind - 11 * pull + 4 * follow, ready),
+    );
+    const [hx, hy] = local(mix(15, -4 - 23 * pull, ready), mix(-45, -43 + 6 * wind, ready));
+    arm(a, 15, -29, hx, hy, 1);
+    torso(c, a, t, run, lean, drive, breath);
+    a.at(sheathX, sheathY, sheathAngle);
+    scabbard(a);
+    a.p(gilt, 'M7 -6L13 -6L13 6L7 6Z', 1.4);
+    a.end();
+    glove(a, hx, hy, sheathAngle);
+    frontArm(a, gx, gy, drive, wind);
+    a.at(gx, gy, angle, (bladeHidden ? -1 : 1) * Math.max(0.08, Math.abs(projected)), 1);
+    katana(a, color, bladeHidden);
+    glintAt(a, 11, -7, spark, t, color);
+    if (!charge) glintAt(a, 116, -12, 1 - ease(Math.abs(u - 0.36), 0, 0.095), t, color);
+    a.end();
+    glove(a, gx, gy, angle);
+    if (spark > 0) {
+      a.at(11, -57, -lean * 0.65 + drive * 0.17 + 0.03 * breath);
+      glintAt(a, 17, 3, spark * 0.72, t, color);
+      a.end();
+    }
+  }
+
   function swordsman(q) {
+    if (q.special) return iaijutsu(q);
     const { c, a, t, u, attack, color, wind, drive, lean, run, breath, dash, local, heavy, backhand } = q;
     const ready = attack ? ease(u, 0, 0.215) : 0;
     const reset = attack ? ease(u, 0.64, 0.99) : 0;
@@ -578,7 +640,21 @@
       hand[3] = mix(hand[3], length, k);
     }
     let turned = false;
-    if (attack) {
+    if (q.special) {
+      // Draw the two weapons wide, then wrap the arms around the axis twice.
+      const sweep = q.charge ? 0 : clamp((u - 0.2) / 0.64);
+      const turn = sweep * 4 * PI;
+      const width = cos(turn),
+        depth = sin(turn);
+      const r = atan2(0.24 * depth, width);
+      const projected = hypot(width, 0.24 * depth);
+      const mature = q.charge ? ease(u, 0, 0.72) : 1 - ease(u, 0.84, 1);
+      const tension = q.charge ? mature : 1 - ease(u, 0.06, 0.2);
+      const a1 = r > -0.03 ? r - PI : r + PI;
+      move(near, -42 * width, -52 - 9 * depth - 18 * tension, a1 + 0.32 * tension, projected, mature);
+      move(far, 42 * width, -52 + 9 * depth + 15 * tension, r + 0.37 * tension, projected, mature);
+      turned = width < 0;
+    } else if (attack) {
       const k = ease(u, 0, 0.23) - ease(u, 0.67, 1);
       if (heavy) {
         // Opposite blades orbit on the same horizontal plane.
@@ -608,6 +684,7 @@
       const angle = pose[2] - lean;
       a.at(x, y, angle, pose[3], 1);
       shortBlade(a, color);
+      if (q.special) glintAt(a, 70, -7, q.spark * 0.77, t, color);
       a.end();
       glove(a, x, y, angle);
     }
@@ -638,23 +715,35 @@
     const { at, end } = a;
     const dash = phase === 'dash' ? sin(PI * u) : 0;
     const hurt = phase === 'hurt' ? sin(PI * Math.sqrt(u)) : 0;
-    const attack = phase === 'attack' || phase === 'skill';
-    const backhand = attack && combo === 1 && phase !== 'skill';
-    const heavy = attack && (combo === 2 || phase === 'skill');
-    const swing = attack ? ease(u, 0.23, 0.51) : 0;
-    const recover = attack ? ease(u, 0.64, 0.99) : 0;
-    const wind = attack ? ease(u, 0, 0.21) * (1 - swing) : 0;
+    const charge = phase === 'charge';
+    const special = charge || phase === 'art';
+    const spark = charge ? 0.18 + 0.82 * ease(u, 0.6, 1) : special ? 1 - ease(u, 0.05, 0.23) : 0;
+    const attack = special || phase === 'attack' || phase === 'skill';
+    const backhand = !special && attack && combo === 1 && phase !== 'skill';
+    const heavy = special || (attack && (combo === 2 || phase === 'skill'));
+    const swing = special ? (charge ? 0 : ease(u, 0.12, 0.36)) : attack ? ease(u, 0.23, 0.51) : 0;
+    const recover = charge ? 0 : attack ? ease(u, 0.64, 0.99) : 0;
+    const wind = special
+      ? charge
+        ? ease(u, 0, 0.65)
+        : 1 - swing
+      : attack
+        ? ease(u, 0, 0.21) * (1 - swing)
+        : 0;
     const drive = swing * (1 - recover),
       run = v * (1 - 0.54 * (drive + wind));
     const stride = sin(t * 16.5),
       rise = cos(t * 16.5);
     const breath = sin(t * 3.6) * (1 - run);
     const x = 6 * drive - 4 * wind + 3 * dash - 4 * hurt;
-    const y = -37 + breath * 1.45 + (2.1 - 3.1 * rise * rise) * run + (heavy ? 7 : 4) * drive + 9 * dash;
+    const crouch = special ? wind * (weapon === 'katana' ? 9 : weapon === 'dual' ? 7 : 2) : 0;
+    const y =
+      -37 + crouch + breath * 1.45 + (2.1 - 3.1 * rise * rise) * run + (heavy ? 7 : 4) * drive + 9 * dash;
     // Stance and hip counter-rotation.
     const lunge = weapon === 'katana' && heavy ? drive * 0.29 : 0;
-    const lean = 0.21 * run + 0.62 * dash + 0.24 * drive - 0.19 * wind - 0.28 * hurt + lunge;
-    const footX = mix(28 + drive * 9, 32 * stride, run);
+    const lean =
+      crouch * 0.059 + 0.21 * run + 0.62 * dash + 0.24 * drive - 0.19 * wind - 0.28 * hurt + lunge;
+    const footX = mix(28 + drive * 9 + crouch * 0.8, 32 * stride, run);
     leg(a, x + 9, y, footX, -7 - Math.max(0, rise) * run * 14, 0.98, true);
     leg(a, x - 10, y, -footX - 8 - 8 * dash, -7 + Math.min(0, rise) * run * 14, 0.22, false);
     at(x, y, lean);
@@ -674,6 +763,9 @@
         t,
         u,
         attack,
+        charge,
+        special,
+        spark,
         color,
         wind,
         drive,
@@ -699,7 +791,15 @@
       gripY = -3 + run * 2,
       angle = rest,
       length = 1;
-    if (attack) {
+    if (special) {
+      const windup = charge ? ease(u, 0, 0.76) : 1;
+      const swingAngle = mix(-2.16, 0.38, swing);
+      gripX += 12 * wind + 51 * drive + 11 * sin(PI * swing);
+      gripY -= 49 * wind + 21 * sin(PI * swing) + 15 * drive;
+      angle = mix(rest, swingAngle - lean, windup);
+      angle = mix(angle, rest + 2 * PI, recover);
+      length = 1 - 0.84 * sin(PI * recover) ** 2;
+    } else if (attack) {
       if (backhand) {
         const turn = ease(u, 0, 0.25);
         const up = ease(u, 0.38, 0.66);
@@ -721,7 +821,7 @@
 
     let offX = 39 + run * 6 * (stride - 0.5) - 13 * dash;
     let offY = -20 - 4 * run * rise + 2 * breath;
-    const together = drive * 0.8 * (backhand ? 0 : 1);
+    const together = special ? Math.min(1, drive + wind) : drive * 0.8 * (backhand ? 0 : 1);
     offX = mix(offX, gripX - 14 * cos(angle), together);
     offY = mix(offY, gripY - 14 * sin(angle), together);
     arm(a, 15, -29, offX, offY, 1);
@@ -730,6 +830,7 @@
     frontArm(a, gripX, gripY, drive, wind);
     at(gripX, gripY, angle, length, 1);
     sword(c, a, t, color);
+    if (special) glintAt(a, 128, -8, spark, t, color);
     end();
     glove(a, gripX, gripY, angle + PI);
     end();
