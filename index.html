@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#15131c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>鬼城殘刃</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/oni192.png">
+<link rel="apple-touch-icon" href="assets/oni192.png">
+<link rel="preload" href="assets/1.webp" as="image">
+<link rel="preload" href="assets/brush.woff" as="font" crossorigin>
+<style>
+  html, body { overscroll-behavior: none; }
+  /* Older WebKit supports manipulation but may ignore touch-action: none. */
+  * { touch-action: manipulation; }
+</style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="world"></canvas>
+<div id="ui">
+  <header>
+    <div class="bars">
+      <div class="bar red"><div><b id="hp"></b></div><span id="life">120 / 120</span></div>
+      <div class="bar blue"><div><b id="mana"></b></div></div>
+    </div>
+    <button class="face ring" data-open="bag" aria-label="角色資料"><canvas id="portrait" width="240" height="240"></canvas><b id="lv">Lv.1</b></button>
+    <button id="school" data-open="schools" aria-label="選擇流派"><svg viewBox="0 0 36 44"><path fill="currentColor" d="M17 1C22 17 5 14 7 28Q3 25 4 18C-6 33 7 42 16 42Q6 35 18 23Q16 29 22 31L24 27Q28 36 19 42C35 40 39 21 28 13Q31 22 25 23Q27 8 17 1"/></svg><span>赤炎流</span><i></i></button>
+    <button id="weapon" data-open="weapons" aria-label="切換武器"><i class="tile gear great"></i><span>大刀</span><b></b></button>
+  </header>
+  <div id="stage"><div class="brush"></div><section><b id="num">1-1</b><span id="place">紅楓山門</span></section><div id="steps"></div></div>
+  <div id="tools">
+    <button class="cash" data-open="bag" aria-label="金幣商店"><i class="coin"></i><span id="money">0</span></button>
+    <button class="disc ring" data-open="bag" aria-label="行囊"><svg viewBox="0 0 48 48" fill="#ffebbf" stroke="#ffebbf" stroke-linejoin="round"><path fill="none" stroke-width="3.7" d="M17 12V8Q17 4 22 4H26Q31 4 31 8V12"/><path d="M9 22V17Q9 10 17 10H31Q39 10 39 17V22Q38 28 28 28V25H20V28Q10 28 9 22M9 28Q12 31 20 31V35H28V31Q37 31 39 28V39Q39 43 34 43H14Q9 43 9 39ZM3 26Q3 24 6 24V40Q3 40 3 38ZM45 26Q45 24 42 24V40Q45 40 45 38Z"/><path d="M22.5 27H25.5V33H22.5Z"/></svg></button>
+    <button class="disc ring" data-open="pause" aria-label="暫停"><svg viewBox="0 0 48 48" fill="#ffebbf"><rect x="10" y="8" width="10" height="32" rx="2"/><rect x="28" y="8" width="10" height="32" rx="2"/></svg></button>
+  </div>
+  <button id="manual" data-open="moves" aria-label="連招秘笈"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M3 5Q11 3 16 8Q21 3 29 5V26Q22 24 16 29Q10 24 3 26ZM16 8V29M7 11L12 12M7 16L12 17M20 12L25 11M20 17L25 16"/></svg>連招</button>
+  <div id="boss"><span>鬼王・荒牙</span><div class="bar red"><div><b></b></div></div></div>
+  <div id="streak"></div>
+  <div id="stick"><svg viewBox="-100 -100 200 200">
+    <circle r="94" fill="#18172566" stroke="#fff2d1a6" stroke-width="3"/>
+    <circle r="87" fill="none" stroke="#fff1d0a1"/>
+    <circle r="54" fill="#0001" stroke="#fff1d055" stroke-width="2"/>
+    <g id="ar"><path fill="#fff6deef" d="M0 -84L14 -65L0 -70L-14 -65Z"/></g><use href="#ar" transform="rotate(90)"/><use href="#ar" transform="rotate(180)"/><use href="#ar" transform="rotate(270)"/>
+  </svg><div id="knob"></div></div>
+  <button id="attack" class="act ring" aria-label="大刀連斬"><i class="tile gear great"></i></button>
+  <button id="dash" class="act ring" aria-label="閃避"><i class="tile dash"></i><em></em></button>
+  <button id="skill" class="act ring" aria-label="流派絕技"><i class="tile fire"></i><em></em></button>
+  <button id="heal" class="act ring" aria-label="回復藥"><i class="tile heal"></i><strong>2</strong></button>
+  <div id="notice"></div>
+  <div id="shade" hidden><div id="modal"></div></div>
+</div>
+<div id="rotate"><svg width="86" height="65" viewBox="0 0 86 65" fill="none" stroke="currentColor" stroke-width="3"><rect x="5" y="20" width="76" height="40" rx="6"/><path d="M72 35V45M25 14Q40 -5 60 10L51 12M60 10L57 0"/></svg><h1>鬼城殘刃</h1>請將手機轉為橫向</div>
+<script>
+  // Combat uses pointer events. Cancel browser gestures without throttling taps
+  // or suppressing the native clicks used to open and operate menus.
+  (() => {
+    const options = { capture: true, passive: false };
+    const prevent = event => { if (event.cancelable) event.preventDefault(); };
+    document.addEventListener('touchstart', event => {
+      if (!event.target.closest('[data-open], #shade')) prevent(event);
+    }, options);
+    for (const type of ['dblclick', 'gesturestart', 'gesturechange']) {
+      document.addEventListener(type, prevent, options);
+    }
+  })();
+</script>
+<script src="hero.js"></script>
+<script src="monsters.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+<script src="render.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
