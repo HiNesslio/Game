@@ -1,6 +1,6 @@
 'use strict';
 
-// Equipment belongs to the run. The first chapter introduces all three finds.
+// Equipment belongs to the run. The first three chests each introduce a different weapon.
 const arts = {
   great: {
     name: '重力斬',
@@ -20,9 +20,8 @@ const arts = {
   },
   katana: {
     name: '居合斬',
-    tip: '普攻儲滿三格，點按瞬斬。納刀首 0.35 秒可反擊',
-    charge: 0.72,
-    cooldown: 2.9,
+    tip: '命中前 0.23 秒按居合，成功擋招才會拔刀反擊',
+    cooldown: 1.02,
     duration: 0.48,
     icon: 8,
   },
@@ -36,10 +35,10 @@ const arts = {
   },
 };
 const bosses = {
-  2: {
+  5: {
     name: '山門守將・赤嶽',
     type: 'warden',
-    hp: 865,
+    hp: 1940,
     range: 210,
     speed: 142,
     power: 17,
@@ -47,10 +46,10 @@ const bosses = {
     h: 214,
     gold: 54,
   },
-  5: {
+  11: {
     name: '月狐・霜璃',
     type: 'oracle',
-    hp: 1450,
+    hp: 3560,
     range: 490,
     speed: 97,
     power: 18,
@@ -58,10 +57,10 @@ const bosses = {
     h: 216,
     gold: 75,
   },
-  8: {
+  17: {
     name: '鬼王・荒牙',
     type: 'boss',
-    hp: 2420,
+    hp: 5350,
     range: 220,
     speed: 142,
     power: 28,
@@ -85,7 +84,7 @@ function rollTreasure() {
   const bag = hero.finds;
   const choices = Object.keys(weapons).filter((id) => id !== hero.weapon);
   const id = bag.length ? bag.shift() : choices[Math.floor(Math.random() * choices.length)];
-  const tier = bosses[room] || elite ? 2 : room === 0 || Math.random() < 0.6 ? 1 : 0;
+  const tier = bosses[room] || elite ? 2 : room === 1 || Math.random() < 0.6 ? 1 : 0;
   const relic = relics[Math.floor(Math.random() * relics.length)];
   treasure = { id, tier, relic, bonus: relic.boost[tier], gold: [14, 23, 36][tier] };
   opening = 0;
@@ -99,7 +98,7 @@ function takeTreasure(accept) {
     hero.gear = drop;
     hero.weapon = drop.id;
     hero[drop.relic.stat] += drop.bonus;
-    hero.iai = 0;
+
     hero.drainBank = 0;
     syncWeapon();
     snd.play('equip');
@@ -107,49 +106,18 @@ function takeTreasure(accept) {
     gain(drop.gold);
     snd.play('coin');
   }
-  openMenu('level');
-}
-function rollWaves() {
-  if (bosses[room]) return ['b'];
-  if (room === 0) return ['oow'];
-  // Small encounter budgets. Always include a melee enemy and never more than two casters.
-  const waves = encounters[room].split(' ');
-  const budget = (wave) => [...wave].reduce((s, k) => s + (k === 'g' ? 2 : 1), 0);
-  return waves.map((line, i) => {
-    const points = budget(line) + (elite && i === 0 ? 1 : 0);
-    const options = [
-      'oo',
-      'ow',
-      'ooo',
-      'oow',
-      'oww',
-      'go',
-      'gw',
-      'goo',
-      'gow',
-      'gg',
-      'ggw',
-      'ggo',
-      'ggow',
-      'gggo',
-    ];
-    const valid = options.filter(
-      (x) =>
-        budget(x) === points && (room > 1 || !x.includes('g')) && (points !== 4 || x !== 'gg' || room >= 4),
-    );
-    return valid[Math.floor(Math.random() * valid.length)] || line;
-  });
+  advanceReward();
 }
 function artLevel() {
   const h = hero;
   if (h.weapon === 'bow')
     return h.chargeTime >= 0.55 && h.chargeTime <= 0.85 ? 3 : h.progress >= 0.45 ? 2 : 1;
-  if (h.weapon === 'katana' && h.iai === 3) return 3;
+
   return h.progress >= 1 ? 3 : h.progress >= 0.51 ? 2 : 1;
 }
 function startArt() {
   const h = hero;
-  if (h.artCD > 0 || ['skill', 'hurt', 'art', 'charge'].includes(h.phase)) return;
+  if (h.weapon === 'katana' || h.artCD > 0 || ['skill', 'hurt', 'art', 'charge'].includes(h.phase)) return;
   started = true;
   h.chargeTime = 0;
   h.cue = false;
@@ -166,29 +134,19 @@ function startArt() {
 function cancelCharge() {
   if (hero?.phase === 'charge') phase(hero, 'idle', 1);
 }
-function releaseArt(counter = false) {
+function releaseArt() {
   const h = hero;
   if (h.phase !== 'charge' || menu) return;
   const a = arts[h.weapon],
     target = nearest();
   if (target) aimAt(target);
-  h.level = counter ? 3 : artLevel();
-  h.counter = counter;
-  if (h.weapon === 'katana' && h.iai === 3) {
-    h.iai = 0;
-    h.counter = true;
-  }
+  h.level = artLevel();
   h.artCD = a.cooldown;
-  h.iframe = Math.max(h.iframe, h.weapon === 'katana' ? 0.4 : 0.23);
+  h.iframe = Math.max(h.iframe, 0.16);
   h.trail = 0;
-  h.origin = h.x;
-  h.originY = h.y;
-  h.destination = h.x + h.face * (h.counter ? 450 : 215 + h.level * 50);
-  h.destinationY = target ? target.y : h.y;
   phase(h, 'art', a.duration);
   snd.play('art', Object.keys(arts).indexOf(h.weapon));
-  if (h.weapon === 'katana' && h.counter) notifyUser(counter ? '居合・反擊' : '居合・瞬斬');
-  else if (h.level === 3) notifyUser(h.weapon === 'bow' ? '逐月箭・完美放箭' : a.name + '・滿蓄');
+  if (h.level === 3) notifyUser(h.weapon === 'bow' ? '逐月箭・完美放箭' : a.name + '・滿蓄');
 }
 function advanceCharge(dt, x, y) {
   const h = hero;
@@ -234,37 +192,38 @@ function advanceArt(dt) {
   }
 }
 function artImpact(h) {
+  if (h.level === 3 && h.forge >= 2) h.finisher = 1.45;
   const c = school().color,
     lv = h.level,
     bonus = (h.riposte ? 1.2 : 1) * h.power;
   if (h.weapon === 'bow') {
     const target = nearest();
     if (!target) return;
-    fireArrow(target, { art: true, school: save.school, amount: [0, 52, 81, 121][lv] * bonus });
+    fireArrow(target, { art: true, school: hero.school, amount: [0, 52, 81, 121][lv] * bonus });
     if (lv === 3) {
       for (let i = 1; i <= 2; i++)
-        h.echoes.push({ type: 'arrow', target, wait: i * 0.11, amount: 24 * bonus, school: save.school });
+        h.echoes.push({ type: 'arrow', target, wait: i * 0.11, amount: 24 * bonus, school: hero.school });
     }
     return;
   }
   if (h.weapon === 'katana') {
     const x = (h.origin + h.x) / 2;
+    h.iaiMidpoint = x;
     fx('draw', x, h.y, 0.38, { r: Math.abs(h.x - h.origin) / 2 + 172, c, dir: h.face });
     for (const e of enemies) {
       if (e.hp <= 0 || Math.abs(e.x - x) > Math.abs(h.x - h.origin) / 2 + 172 || Math.abs(e.y - h.y) > 93)
         continue;
-      hit(e, (h.counter ? 181 : [0, 68, 97, 134][lv]) * bonus, 80, 'art');
+      hit(e, 208 * bonus, 80, 'art');
     }
-    if (h.counter)
-      h.echoes.push({
-        type: 'cut',
-        x,
-        y: h.y,
-        range: 386,
-        wait: 0.21,
-        school: save.school,
-        amount: 35 * bonus,
-      });
+    h.echoes.push({
+      type: 'cut',
+      x,
+      y: h.y,
+      range: 386,
+      wait: 0.21,
+      school: hero.school,
+      amount: 35 * bonus,
+    });
     return;
   }
   const slam = h.weapon === 'great',
@@ -286,7 +245,7 @@ function artImpact(h) {
         y: h.y,
         range: r,
         wait: 0.076 * i,
-        school: save.school,
+        school: hero.school,
         amount: 22 * bonus,
       });
 }
@@ -311,7 +270,7 @@ function extraPattern(e) {
   if (e.mode === 'rush') {
     const mid = (e.x + e.tx) / 2;
     if (Math.abs(hero.x - mid) <= Math.abs(e.tx - e.x) / 2 + 81 && Math.abs(hero.y - (e.y + e.ty) / 2) < 75)
-      hurt(e.power, e.face);
+      hurt(e.power, e.face, e);
     fx('draw', mid, e.ty, 0.39, { r: Math.abs(e.tx - e.x) / 2 + 90, dir: e.face, c: '#ff642a' });
     e.x = e.tx + e.face * 51;
     e.y = e.ty;
@@ -325,13 +284,14 @@ function extraPattern(e) {
         vx: Math.cos(a + j * 0.21) * 391,
         vy: Math.sin(a + j * 0.21) * 391,
         damage: 12,
+        owner: e,
       });
   } else if (e.mode === 'blink') {
     fx('pillar', e.x, e.y, 0.42, { c: '#4be3f9' });
     e.x = e.tx;
     e.y = e.ty;
     fx('ring', e.x, e.y, 0.38, { c: '#4be3f9', r: 180 });
-    if (Math.hypot(hero.x - e.x, (hero.y - e.y) * 2.6) < 180) hurt(e.power, e.face);
+    if (Math.hypot(hero.x - e.x, (hero.y - e.y) * 2.6) < 180) hurt(e.power, e.face, e);
   }
 }
 
@@ -339,8 +299,11 @@ function extraPattern(e) {
 function perfectDodge() {
   const h = hero;
   h.reflected = true;
+  frostReturn();
   h.energy = Math.min(100, h.energy + 15);
   h.artCD = Math.max(0, h.artCD - 1);
+  h.parryCD = 0;
+  if (h.moves.has('wind')) h.surge = 3;
   fx('ring', h.x, h.y, 0.31, { c: '#73edff', r: 164 });
   notifyUser('精準閃避');
   snd.play('select');
@@ -358,7 +321,7 @@ function advanceHazard(dt) {
   if (!nearest()) return;
   if (!hazard) {
     if ((hazardDelay -= dt) > 0) return;
-    const thunder = room === 3;
+    const thunder = chapter() === 1;
     hazard = {
       x: hero.x,
       y: hero.y,
@@ -380,5 +343,38 @@ function advanceHazard(dt) {
   if (Math.hypot(hero.x - z.x, (hero.y - z.y) * 2.6) < z.r)
     hurt(z.thunder ? 15 : 20, Math.sign(hero.x - z.x) || 1);
   hazard = null;
-  hazardDelay = rand(2.6, 3.6);
+  hazardDelay = hero.hard ? rand(1.8, 2.6) : rand(2.6, 3.6);
+}
+
+// The second forging unlocks a timed normal-attack finisher for every weapon.
+const masteries = {
+  great: ['崩山破', '向前斬出一道貫穿劍氣'],
+  bow: ['三星逐月', '追射三箭，優先分散攻擊'],
+  dual: ['風輪陣', '追加兩輪大範圍迴旋斬'],
+  katana: ['月影返', '刀影沿居合的路線回斬'],
+};
+function masteryHint() {
+  const [name, detail] = masteries[hero.weapon];
+  const trigger = { great: '滿蓄', dual: '滿蓄', bow: '完美放箭', katana: '居合成功' }[hero.weapon];
+  return (hero.forge >= 2 ? '已解鎖' : '鍛造 +2') + '・' + name + '　' + trigger + ' → 普攻，' + detail;
+}
+function chainMastery(h) {
+  h.finisher = 0;
+  const add = (type, wait, amount, params) =>
+    h.echoes.push({ type, wait, amount: amount * h.power, school: h.school, ...params });
+  if (h.weapon === 'great') {
+    shots.push({ x: h.x, y: h.y, vx: h.face * 965, vy: 0, wave: true, hit: new Set(), amount: 95 });
+    snd.play('swing', 2);
+  } else if (h.weapon === 'bow') {
+    const targets = enemies
+      .filter((e) => e.hp > 0)
+      .sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
+    for (let i = 0; i < 3 && targets.length; i++)
+      add('arrow', 0.08 * (i + 1), 22, { target: targets[i % targets.length] });
+  } else if (h.weapon === 'dual') {
+    for (let i = 0; i < 2; i++) add('spin', 0.1 + i * 0.14, 43, { x: h.x, y: h.y, range: 251 });
+  } else {
+    add('cut', 0.09, 56, { x: h.iaiMidpoint, y: h.y, range: 379 });
+  }
+  notifyUser('奧義・' + masteries[h.weapon][0]);
 }

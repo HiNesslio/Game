@@ -825,6 +825,500 @@ const drawMonster = (() => {
     }
     end();
   }
+  // The foot positions stay on the floor even while the shoulders recoil.
+  function infantry(hips, gait, m, reach, heavy = false) {
+    const stride = sin(gait) * m * 14,
+      rise = cos(gait) * m * 11;
+    leg(-17 - stride - reach, hips + min(0, rise), true, heavy, !heavy);
+    leg(18 + stride + reach, hips - max(0, rise), false, heavy, !heavy);
+  }
+  function gleam(x, y, s, tint = light) {
+    if (s <= 0) return;
+    at(x, y, -0.15, s);
+    shape('M-32 0L-3 -1L0 -7L2 -1L22 0L1 1L-1 6L-2 1Z', tint);
+    end();
+  }
+
+  // Vermilion streamers and a silver yari distinguish the foot soldier.
+  function lancer(t, m, wind, strike, hit, flash) {
+    const gait = t * 10,
+      step = sin(gait) * m,
+      breath = sin(t * 4),
+      hip = 40 + breath + 2 * m * cos(2 * gait) - 5 * wind - 3 * strike,
+      tilt = 0.19 * wind - 0.25 * strike + 0.3 * hit - 0.08 * m;
+    at(-7 * strike, -hip);
+    infantry(hip, gait, m, 5 * strike);
+    at(0, 0, tilt);
+    at(4, -40, -0.18 * m + sin(t * 4) * 0.07);
+    shape('M0 3Q22 -11 41 -3Q53 2 64 -7L59 4L65 4Q51 15 37 8Q21 3 4 12Z', '#9d203e', 2.4);
+    shape('M7 3Q25 -7 43 0Q49 4 58 -1Q51 7 36 3Q21 -1 11 7Z', '#ff4740');
+    line('M45 8L48 2 M50 9L53 3', gold, 1.5);
+    end();
+    // Front hand guides the pole. The rear hand slides it forward mid-lunge.
+    const ax = -35 + 13 * wind - 10 * strike - 4 * step,
+      ay = -17 + breath - 12 * strike,
+      rot = 0.22 + 0.045 * step + 0.09 * wind + 0.035 * strike - 0.13 * hit,
+      gap = 54 - 19 * strike + 5 * wind,
+      bx = ax + gap * cos(rot),
+      by = ay + gap * sin(rot);
+    arm(-13, -32, ax, ay, true, false, true);
+    at(0, 0, 0, 0.94, 1.25);
+    torso(false, false, t);
+    end();
+    plates(false, false);
+    shape('M-19 -36L11 -44L20 -32L5 -8L-11 -10Z', '#164753', 2.3);
+    line('M-13 -30L2 -13L18 -31 M-7 -35L2 -22L12 -36', '#4acac6', 2.5);
+    shape('M-21 -42L14 -44L17 -35L-10 -29L-20 -35Z', '#ad1e38', 2);
+    line('M-16 -38L-9 -34L11 -40', '#ff603a', 2.7);
+    at(-7, -53 + breath, -tilt * 0.45);
+    // Hood, falling cheek guards and a wide lacquered kasa.
+    shape('M-23 -6L-15 -16L15 -13L23 14L8 12L-3 21L-18 16L-24 5Z', ink, 2);
+    shape('M4 -8L16 -8L24 14L15 11L13 18L6 12Z', '#155465', 1.8);
+    line('M10 -7L15 8 M17 -2L21 9', '#53cbc9', 2);
+    shape('M-22 -2L-17 1L-17 5L-21 4Z M-13 2L1 -4L-3 3L-13 6Z', '#ff3732');
+    line('M-11 3L-4 0 M-21 0L-18 2', '#ffff9a', 1.7);
+    shape('M-24 6L-14 8L3 4L-5 16L-15 15Z', '#467585');
+    line('M-19 8L-16 13 M-13 9L-11 15 M-7 8L-6 14', ink, 2.1);
+    gleam(-10, 1, flash);
+    at(0, -22, 0.12 * cos(t * 5) - 0.1 * m);
+    shape('M-5 -1Q-6 -24 13 -20Q31 -15 37 -21L30 -12L42 -12Q32 -3 17 -9L23 -2L12 -5L4 1Z', '#ac1831', 2.1);
+    shape('M-2 -4Q-1 -20 13 -18L27 -15L17 -13L26 -9L9 -13Z', '#ff4633');
+    end();
+    shape('M-38 1L-33 -6L-8 -22L-5 -27L4 -27L8 -23L32 -9L37 -3L14 0L-7 -3Z', '#143b50', 2.6);
+    shape('M-31 -5L-6 -21L-17 -9L-8 -10L-5 -20L0 -22L6 -10L10 -11L3 -21L26 -8L-3 -8Z', '#4cb8c0');
+    line('M-35 -1L-8 -6L34 -5 M-6 -22L4 -24', gold, 2.4);
+    shape('M-13 -17L-6 -10L-12 -3L-18 -10Z', gold, 1.6);
+    stud(-12, -10, 3);
+    end();
+    arm(14, -30, bx, by, true, false, false);
+    at(15, -31, -0.21 + 0.08 * step);
+    shape('M-10 -6Q-2 -14 11 -10L21 11L-1 13L-8 7Z', '#145369', 2.5);
+    line('M-5 -2L14 -3 M-3 5L17 3', ink, 2.5);
+    line('M-8 -6Q-4 -11 11 -9 M2 10L18 8', '#57d7cb', 2);
+    stud(3, -4, 2.8);
+    end();
+    at(ax, ay, rot);
+    at(-32 * strike + 9 * wind, 0);
+    shape('M-91 -3L95 -3L102 0L95 3L-91 3Z', '#93312b', 2);
+    line('M-90 -1L94 -1', '#fb9559', 1.6);
+    line('M82 -3V3 M88 -3V3 M93 -3V3 M-66 -3V3 M-61 -3V3', gold, 3);
+    at(-79, 2, 0.15 * sin(t * 7) - 0.63 * strike);
+    shape('M-5 0L4 0Q9 11 20 13L16 16L24 19L13 20Q9 21 4 16L4 22L-2 17Z', '#db2337', 1.9);
+    line('M2 3Q5 12 14 16', '#ff9760', 2.2);
+    end();
+    shape('M-113 0L-92 -10L-82 -4L-75 -10L-77 -3L-73 0L-77 3L-75 10L-82 4L-92 10Z', '#e5fbff', 2.2);
+    shape('M-108 0L-91 -6L-82 0L-91 6Z', '#4c9abf');
+    line('M-109 0L-86 0', '#ffefd2', 1.8);
+    line('M-81 -4V4 M-77 -3V3', gold, 2.4);
+    gleam(-95, 0, flash * 0.86, '#fff');
+    end();
+    fist(true, false);
+    at(gap, 0);
+    fist(true, false);
+    end();
+    end();
+    end();
+    end();
+  }
+
+  function batWing(dark) {
+    shape(
+      'M-4 -7L20 -30L22 -39L26 -34Q51 -29 64 5Q50 -3 43 9Q37 2 27 14Q20 7 11 18L-3 9Z',
+      dark ? '#57294f' : '#992558',
+      2.6,
+    );
+    shape(
+      'M2 -4L23 -29Q48 -25 59 0L51 -5L43 4L44 -4L32 -12L27 8L22 -2L12 12Z',
+      dark ? '#973866' : '#ec3a75',
+    );
+    shape('M26 -26Q39 -23 48 -14L44 -5L32 -16L30 -11Z', dark ? '#c45262' : '#ff7f90');
+    shape(
+      'M-3 -6L19 -32L28 -34Q52 -28 64 5L51 -8L32 -24L42 5L26 -20L27 10L20 -17L2 4Z',
+      dark ? '#2b2044' : '#493475',
+      2.1,
+    );
+    line('M3 -8L22 -28L29 -29L47 -19', dark ? '#765589' : '#bc81e8', 2.4);
+    shape('M18 -29Q18 -40 28 -42Q23 -39 26 -32L22 -27Z', '#ffc36d', 1.8);
+    line('M20 -31L22 -37', light, 1.4);
+  }
+  function bat(t, m, wind, strike, hit, flash) {
+    const flap = sin(t * 14),
+      hover = sin(t * 5) * 4 + flap * 1.5,
+      sweep = 0.39 * flap * (1 - wind - strike) - 0.76 * wind + 0.51 * strike;
+    at(
+      -30 * strike + 6 * wind,
+      -62 + hover - 13 * wind + 21 * strike,
+      0.19 * wind - 0.31 * strike + 0.5 * hit - 0.13 * m,
+    );
+    at(-8, -2, -sweep, -0.9, 0.9);
+    batWing(true);
+    end();
+    at(13, 3, sweep, 1, 0.99);
+    batWing(false);
+    end();
+    at(5, 13, 0.15 * sin(7 * t) - 0.41 * strike);
+    shape('M-16 3L0 -10L14 -5L23 10L14 7L17 17L7 13L5 20L-5 15L-8 19L-15 9Z', '#402a5c', 2.3);
+    shape('M-13 4L5 2L16 8L8 7L11 12L1 9L2 14Z', '#a36cb7');
+    for (let i = -1; i < 2; i += 2) {
+      at(i * 8, 12, -0.3 + 0.17 * i - 0.43 * strike);
+      shape('M-4 -2Q-8 4 -5 9L-2 4L0 9L5 2L4 -3Z', gold, 1.8);
+      end();
+    }
+    end();
+    at(-5, -2, -0.08 * flap + 0.1 * wind, 1 + 0.11 * strike);
+    // Tall ears frame one oversized lantern eye.
+    shape(
+      'M-21 2Q-30 -11 -27 -37Q-12 -32 -9 -19L2 -21Q10 -37 29 -39Q31 -15 18 -6L29 -8L22 1L28 2L18 9L21 13L8 16L-4 24L-22 17L-27 9L-33 6L-28 1Z',
+      '#33234e',
+      2.7,
+    );
+    shape('M-23 -10L-25 -33L-13 -22L-20 -24Z M7 -16Q15 -34 25 -35L23 -18L18 -12L20 -22L14 -13Z', '#ff577c');
+    shape(
+      'M-25 2L-22 -10L-14 -16L-16 -23L-6 -18L3 -25L3 -19L10 -20L7 -15L18 -11L10 -10L19 -4L10 -3L23 2L10 5L15 11L3 9L-4 14L-19 10Z',
+      '#81509e',
+    );
+    ring(22, -15, 3.8);
+    shape('M-24 -8Q-9 -22 9 -6L15 -7Q9 10 -10 9Q-25 7 -24 -8Z', ink, 2.4);
+    shape('M-22 -7Q-12 -15 7 -5Q-5 9 -17 4Z', '#ff7028');
+    shape('M-21 -5L-17 -8Q-11 -10 4 -4Q-11 7 -19 0Z', '#ffeb55');
+    at(-11, -3, 0, 1 - 0.49 * wind, 1);
+    shape('M-4 0L0 -8L3 0L-1 7Z', ink);
+    dot(-2, -2, 1.5, '#fff');
+    end();
+    gleam(-9, -3, flash, '#fff');
+    at(-9, 11, 0, 1, 1 + 0.32 * strike);
+    shape('M-15 -4L-4 -1L10 -4L15 -7L9 2L0 8L-7 7L-12 3Z', ink, 2.2);
+    shape('M-8 4L-1 2L4 3L-1 7L-6 6Z', '#ff4574');
+    shape('M-14 -3L-9 -1L-10 7Z M3 -1L11 -5L4 8Z', '#fff5bc', 1.4);
+    end();
+    end();
+    end();
+  }
+
+  // A jade lotus on a pilgrim's staff opens as the priest casts.
+  function lotus(t, wind, strike, flash, orb) {
+    at(0, -52);
+    shape('M-2 8L-12 0L-6 2L-4 -6L5 -7L8 2L12 1L2 9Z', gold, 1.9);
+    at(0, -10 - 6 * wind, 0, 1 + 0.23 * wind + 0.29 * strike);
+    // The healing cross changes to a pointed bolt for offensive casts.
+    dot(0, 0, 10, orb ? '#162c6c' : '#14664d', 2.5);
+    dot(0, -1, 8, orb ? '#26c1f1' : '#25e699');
+    dot(-2, -3, 5, orb ? '#abfdff' : '#a4ffb2');
+    if (orb) shape('M-5 -1L3 -9L1 -3L6 -4L-2 7L-1 1Z', '#fff', 1.45, '#31457f');
+    else line('M-5 -2H5M0 -7V3', '#fffde2', 3);
+    gleam(0, -2, flash * 0.75, '#fff');
+    end();
+    for (let side of [-1, 1]) {
+      at(3 * side, 0, side * (wind * 0.36 + strike * 0.83), side, 1);
+      shape('M0 2Q14 -7 14 -24L20 -17L18 -7L21 -10Q18 0 2 5Z', '#e38c31', 2);
+      line('M3 1Q17 -6 16 -18', light, 2.4);
+      ring(14, -3, 3.2);
+      ring(15, 3, 2.3);
+      end();
+    }
+    if (wind || strike) {
+      at(0, -11, t * 2, wind + strike);
+      for (let i = 0; i < 6; i++) {
+        at(0, 0, (i * PI) / 3);
+        shape('M0 -35L3 -27L0 -24L-3 -27Z', orb ? '#abfaff' : '#8bffc2', 1.3, orb ? '#14386c' : '#077654');
+        end();
+      }
+      end();
+    }
+    end();
+  }
+  function shaman(t, m, wind, strike, hit, flash, orb) {
+    const gait = t * 9,
+      breath = sin(t * 3.4),
+      step = sin(gait) * m,
+      hip = 36 + breath * 2 + cos(gait * 2) * m * 2 + 3 * wind - 5 * strike,
+      tilt = 0.12 * wind - 0.18 * strike + 0.23 * hit - 0.12 * m;
+    at(-3 * strike, -hip);
+    infantry(hip, gait, m, 2);
+    at(0, 0, tilt);
+    at(8, -37, 0.14 * cos(t * 4) - 0.28 * m);
+    shape('M-3 -8Q26 4 25 30Q28 44 44 39L39 46L46 47L33 53L34 59L11 51Z', '#0b514e', 2.5);
+    line('M16 16Q25 48 38 44', '#4ac48b', 2.8);
+    line('M19 43L31 51L39 47', gold, 1.6);
+    end();
+    shape(
+      'M-17 -35L7 -43L21 -33L15 -6L29 18L14 23L13 27L2 30L-17 26L-16 23L-24 20L-18 8L-13 -12Z',
+      '#162f3e',
+      2.6,
+    );
+    shape('M-14 -32L2 -40L14 -36L0 -13L9 20L2 27L-14 22L-9 -12Z', '#147261');
+    line('M-15 -32L-6 -15L9 -38 M-5 -13L1 19L6 23', '#85efb7', 3.5);
+    line('M-19 18L-6 21L-8 15L-14 12 M10 20L22 16 M-15 -13L16 -16 M-15 -8L15 -11', gold, 2.2);
+    at(-9, -9, 0.41 + 0.11 * step);
+    talisman(t * 5);
+    end();
+    const hand = -37 - 9 * strike - 4 * wind,
+      raise = -18 - 12 * wind - 6 * strike + 3 * step;
+    arm(-13, -28, hand, raise, true, false, true);
+    at(hand, raise, -0.12 + 0.05 * step - 0.31 * wind - 0.13 * strike + 0.05 * breath);
+    shape('M-3 -53L3 -53L3 46L0 52L-3 46Z', '#a85831', 2);
+    line('M-1 -48V41', '#ffbe67', 1.5);
+    line('M-4 -41H4 M-4 -36H4 M-4 38H4', gold, 3.2);
+    lotus(t, wind, strike, flash, orb);
+    fist(true, false);
+    end();
+    at(-4, -51 + breath, -tilt * 0.58);
+    // Long onmyoji cap and paper veil.
+    shape('M-18 -8L-15 -21L-13 -42L-1 -47L14 -43L13 -26L20 -6L28 1L16 8L6 4Z', '#163845', 2.5);
+    shape('M-12 -39L-2 -43L9 -41L3 -12L-12 -16Z', '#188267');
+    line('M-14 -23L12 -25 M-12 -39L10 -41 M-19 -13L16 -15', gold, 2);
+    line('M-5 -39L-6 -25', '#69ffba', 3);
+    shape('M-27 -8L-16 -15L7 -17L23 -8L16 7L21 18L4 22L-4 25L-22 15Z', '#187164', 2.5);
+    shape('M-25 -6L-6 -13L12 -10L15 1L8 4L7 14L-8 23L-22 13Z', '#c1d4c8', 2.2);
+    shape('M-23 -5L-12 -8L7 -10L3 3L3 10L-10 18L-20 10Z', '#fff4d9');
+    shape('M-23 -5L-16 0L-15 5L-21 3Z M-11 4L6 -5L2 2L-7 7Z M-18 10L-12 8L-6 11L-13 13Z', '#0e2633');
+    line('M-9 4L-1 0 M-20 0L-17 2', '#20ed8b', 1.9);
+    line('M-19 5L-16 8 M0 8L7 4 M-9 -3L-6 -6', '#ba3533', 2);
+    shape('M-11 -23L-3 -14L-10 -3L-18 -13Z', gold, 2);
+    shape('M-11 -19L-6 -14L-10 -8L-15 -13Z', '#1adb8b', 1.6);
+    gleam(-10, -14, flash * 0.72, '#acffdd');
+    at(15, -8, 0.42 + sin(t * 4) * 0.07);
+    ring(0, 0, 4);
+    talisman(t * 4);
+    end();
+    end();
+    at(0, -29, -0.14 - 0.42 * wind + 0.19 * step - 0.06 * strike);
+    shape('M7 -8Q21 -12 25 8L19 27L1 33L-12 10L-5 1Z', '#185854', 2.6);
+    shape('M11 -5Q23 -7 19 14L14 9L12 21L7 11L1 13L-8 6Z', '#239473');
+    line('M18 22L4 28L-6 11 M19 17L7 23L-2 10', gold, 1.7);
+    at(-7, 2, 0.12);
+    shape('M3 8L-6 5L-8 -10L-5 -15L-2 -6L1 -13L4 -10L4 -2L9 -2L6 5Z', '#fff1cb', 2);
+    line('M-4 -6L-2 1L4 0 M1 -5V0', '#8c6e60', 1.4);
+    stud(1, 6, 3.4);
+    end();
+    end();
+    end();
+    end();
+  }
+
+  function fireJar(t, lit) {
+    shape('M-8 -17L-8 -11Q-23 -3 -13 11Q-3 21 12 13Q24 -2 8 -11L8 -17Z', '#692539', 2.5);
+    shape('M-6 -13L-6 -9Q-20 -3 -11 8Q-3 15 9 10L13 3L9 -6L5 -10L6 -13Z', '#dc4226');
+    shape('M-11 -6L-4 -8L-9 -1L-14 0Z', '#ff9967');
+    line('M-10 -16H10 M-9 -12H8 M-15 7Q-3 14 14 8', ink, 3.7);
+    line('M-9 -15H9 M-7 -12H6 M-14 7Q-3 14 13 8', gold, 2);
+    shape('M-1 -10L8 -1L0 10L-9 0Z', '#ffe691', 1.8);
+    line('M-4 3L-1 -5L2 2L4 0', '#bf1919', 2);
+    if (lit) {
+      line('M0 -16Q2 -24 9 -22', ink, 4.5);
+      line('M0 -16Q2 -24 9 -22', '#ffda88', 2);
+      at(9, -22, 0.17 * sin(t * 18), 0.91 + 0.1 * sin(t * 23));
+      shape('M0 6Q-11 4 -7 -8L-3 -4L0 -16L4 -5L9 -8L7 1Z', '#ff5421', 1.8);
+      shape('M-4 2L0 -11L1 -3L5 -4L2 2Z', '#fff485');
+      gleam(0, -2, 0.46 + 0.16 * sin(t * 15));
+      end();
+    } else line('M-5 -19H5', '#f68b29', 3);
+  }
+  function bomber(t, m, wind, strike, hit, flash, jar) {
+    const gait = t * 12,
+      breath = sin(t * 4),
+      step = m * sin(gait),
+      hip = 27 + breath * 2 + cos(2 * gait) * m * 2 + 4 * wind - 3 * strike,
+      tilt = 0.18 * wind - 0.28 * strike + 0.31 * hit - 0.08 * m;
+    at(-5 * strike, -hip);
+    infantry(hip, gait, m, 1, true);
+    at(0, 0, tilt);
+    // A banded tail balances the heavy pannier.
+    at(9, -3, -0.3 * m + 0.08 * sin(t * 6) + 0.18 * step);
+    shape('M5 0Q31 5 42 -11L46 -22Q60 -7 52 6L56 5Q45 25 20 18L4 13Z', '#9d5536', 2.6);
+    shape('M12 8Q34 11 45 0L46 7L52 3Q37 20 20 15Z', '#e49648');
+    shape('M42 -10L46 -22Q57 -12 54 0L47 -3L36 -1Z M24 2L32 -3Q41 8 39 16L29 18Z', armor, 1.8);
+    end();
+    at(31, -21, 0.14 + 0.08 * step);
+    at(-8, -14, -0.28, 0.85);
+    fireJar(t, false);
+    end();
+    at(10, -11, 0.13, 0.81);
+    fireJar(t, false);
+    end();
+    shape('M-21 -10L23 -10L20 16L-16 20Z', '#a35c42', 2.3);
+    line('M-13 -7L-10 17 M-6 -8L-4 17 M3 -7V17 M11 -8L10 15 M18 -7L17 15', '#452435', 2.6);
+    line('M-21 -7L23 -8 M-18 12L20 11 M-19 -1L20 -2', gold, 2.6);
+    end();
+    const x = -34 - 7 * wind + 13 * strike,
+      y = -15 + breath * 2 - 7 * wind;
+    arm(-14, -20, x, y, true, false, true);
+    at(x, y, 0.15);
+    claw(true, false);
+    end();
+    shape('M-20 -29L12 -32L23 -13L20 7L-9 10L-21 2Z', '#352a40', 2.3);
+    line('M13 -26L-15 5 M-18 -4L16 1', gold, 4.3);
+    stud(-6, -1, 4);
+    at(5, -27, 0.13 * cos(t * 4) - 0.28 * m);
+    shape('M-14 0Q14 -14 35 -6L46 -12L43 -7L51 -8Q45 4 35 3L32 8L26 4L16 4Z', '#bd5b1d', 2);
+    shape('M3 -1Q21 -10 32 -6L44 -7L36 -2L28 -3L19 1Z', '#ffdf45');
+    end();
+    at(-12, -43 + breath, -0.63 * tilt);
+    shape(
+      'M-22 -7Q-37 -24 -23 -29Q-12 -31 -10 -21L9 -23Q18 -40 28 -30Q38 -20 25 -10L28 0L34 4L26 6L29 11L16 11L10 19L-12 22L-29 10Z',
+      '#462634',
+      2.7,
+    );
+    shape('M-23 -12Q-35 -25 -22 -26L-15 -20Z M14 -19Q24 -36 29 -24L24 -14Z', '#f2744d');
+    shape('M-26 -4Q-21 -21 -5 -21L14 -19L23 -4L18 0L25 3L20 5L24 9L11 10L0 19L-15 18L-28 9Z', '#c46434');
+    shape('M-25 6L-20 1L-16 6L-5 9L7 5L18 -1L15 8L9 9L1 17L-8 20L-25 14L-31 8Z', '#ffe2a1');
+    shape('M-26 -10L-15 -4L-18 6L-24 5Z M-14 -6L4 -12L14 -8L5 5L-4 8L-13 4Z', ink, 1.8);
+    shape('M-24 -6L-18 -2L-19 2L-22 1Z M-11 -2L3 -6L-3 3L-10 4Z', '#ffae22');
+    line('M-9 0L-3 -3 M-22 -3L-19 -1', light, 1.8);
+    shape('M-29 8L-24 4L-14 7L-18 12L-25 12Z M-20 13Q-9 16 -3 9Q-5 19 -14 17Z', ink);
+    shape('M-13 14L-9 12L-11 18Z', '#fff');
+    gleam(-8, -1, 0.8 * flash);
+    shape('M-27 -9L-22 -17L-6 -18L10 -22L21 -16L-6 -9Z', '#f9ad25', 2);
+    line('M-24 -11L-10 -13L15 -19', '#fff46a', 2.1);
+    at(15, -20, 0.31, 0.78);
+    skull();
+    end();
+    ring(25, -14, 3.6);
+    shape('M-23 18L-6 20L17 11L19 18L-4 28L-19 24Z', '#ffc633', 2.1);
+    end();
+    const a = 2.58 + 3.05 * wind + 0.91 * strike,
+      hx = 6 + 37 * cos(a) - 19 * strike,
+      hy = -17 + 31 * sin(a) + step * 4 - 6 * wind;
+    arm(13, -18, hx, hy, true, false, false);
+    at(hx, hy, -0.57 + 0.72 * wind - 0.18 * strike);
+    if (jar > 0) {
+      at(-8 * (1 - wind), -13 * jar, 0, jar);
+      fireJar(t, true);
+      end();
+    }
+    if (jar > 0.8) fist(true, false);
+    else claw(true, false);
+    end();
+    end();
+    end();
+  }
+
+  // A guardian lion carved into an iron tower shield. The brass rim
+  // narrows as the guard turns it edge-on for a bash.
+  function lionShield(flash) {
+    shape('M-30 -34L-9 -44L21 -43L31 -35L30 28L22 36L-5 45L-27 36L-32 30Z', '#413447', 3.1);
+    line('M26 -36V27L16 36 M24 -15L30 -13 M24 2L30 4 M24 18L30 21', '#95715a', 2.7);
+    shape('M-31 -35L-7 -46L24 -42L24 31L-5 45L-31 33Z', '#bb7136', 2.6);
+    shape('M-27 -32L-7 -42L20 -38L20 28L-5 40L-28 30Z', '#154854', 2.1);
+    line('M-19 -31V28 M13 -32V27 M-8 -38V33 M1 -35V32', ink, 3.6);
+    line('M-23 -16V15 M16 -25V25 M-12 13V32 M6 -28V28', '#3f9799', 2);
+    line('M-30 -32L-7 -43L21 -40 M-29 -12V26 M-26 33L-6 42L21 29', gold, 2.7);
+    for (let s of [-1, 1]) {
+      stud(-22, 25 * s, 3.4);
+      stud(14, 24 * s - 2, 3.4);
+      at(-5, 27 * s, 0, 1, s);
+      shape('M-12 -3L0 4L11 -4L8 4L0 11L-11 4Z', gold, 1.7);
+      line('M-7 2L0 8L7 2', light, 1.7);
+      end();
+    }
+    at(-5, 0);
+    shape(
+      'M-13 -14L-18 -28L-9 -23L-5 -27L-1 -24L4 -30L7 -21L19 -26L15 -15L21 -17L19 -6L24 -1L16 4L21 12L13 11L15 18L8 16L5 24L-7 23L-16 16L-19 12L-17 8L-24 5L-20 -2L-24 -10L-18 -9L-24 -19Z',
+      '#b5652e',
+      2.4,
+    );
+    shape(
+      'M-17 -16L-12 -12L-11 -20L-4 -16L-1 -23L5 -15L14 -21L10 -10L18 -13L15 -3L20 -2L12 3L14 10L8 9L3 16L-11 16L-13 10L-20 4L-16 -1L-21 -6L-11 -5Z',
+      '#ffd16a',
+    );
+    shape('M-17 -10L-7 -5L-8 2L-14 1Z M-4 -4L10 -12L6 -2L-3 2Z M-12 5L5 3L2 11L-8 14Z', ink, 1.6);
+    line('M-15 -6L-10 -3 M-1 -3L6 -7', flash ? '#fff' : '#4bffcf', 2.5);
+    shape('M-11 3L-7 -2L0 2L-7 7Z', brass, 1.6);
+    shape('M-14 10L-16 3L-10 8L-9 16Z M-3 12L7 5L3 14L-2 19Z', light, 1.7);
+    ring(-5, 15, 7.4);
+    gleam(-3, -4, 0.9 * flash, '#a2fff0');
+    end();
+  }
+  function shield(t, m, wind, strike, hit, flash, broken) {
+    const gait = t * 7,
+      step = sin(gait) * m,
+      breath = sin(t * 3),
+      hip = 35 + 2 * breath + cos(gait * 2) * m * 2 - 5 * wind - 3 * strike,
+      tilt = 0.14 * wind - 0.19 * strike + 0.17 * hit - 0.05 * m;
+    at(-8 * strike, -hip);
+    infantry(hip, gait, m, 4 + 4 * strike, true);
+    at(0, 0, tilt);
+    at(9, -10, 0.11 * sin(t * 5) - m * 0.11);
+    shape('M-7 0L19 -19L32 -13L32 5L45 12L37 13L42 22L14 14L0 22Z', '#144758', 2.7);
+    line('M26 -14L29 7L35 16L17 11', '#5ca19c', 2);
+    end();
+    at(0, 0, 0, 1.34, 1.31);
+    torso(false, true, t);
+    plates(false, true);
+    end();
+    arm(20, -29, 35 + step * 6 + 7 * strike, -3 - 14 * wind, false, true, false);
+    at(35 + step * 6 + 7 * strike, -3 - 14 * wind, 0.11, 1.2);
+    fist(false, true);
+    end();
+    at(21, -32, -0.07 - 0.2 * wind, 1.18);
+    shape('M-10 -1L-12 -13L1 -10L8 -20L13 -10L27 -16L26 -2L32 6L5 17Z', '#d18a4a', 2.2);
+    shape('M-5 -2Q16 -12 24 2L30 13L26 13L30 19L14 20L-2 12Z', '#174f5d', 2.3);
+    line('M0 2Q21 0 26 11 M1 9Q22 8 27 16', ink, 2.3);
+    line('M4 12L14 18L27 17 M3 -3L16 -4L23 1', gold, 2.1);
+    stud(9, 4, 3);
+    stud(19, 7, 2.7);
+    end();
+    at(-4, -55 + breath, -0.58 * tilt);
+    // Feral ochre oni with a mane of ivory spikes.
+    shape(
+      'M-24 -7L-29 -26L-21 -23L-18 -32L-10 -28L-8 -40L2 -30L12 -38L15 -27L28 -33L26 -23L40 -24L35 -15L44 -12L34 -6L43 0L31 2L38 13L26 10L26 18L0 12Z',
+      '#b68057',
+      2.7,
+    );
+    shape(
+      'M-24 -21L-16 -17L-18 -28L-9 -21L-7 -34L3 -25L11 -33L11 -19L23 -28L20 -18L35 -21L27 -14L38 -12L26 -8L36 -2L27 -1L31 7L17 0Z',
+      '#fff0c4',
+    );
+    at(-19, -12, -0.31, 0.74, 0.97);
+    horn(false);
+    end();
+    shape(
+      'M-25 -14L-9 -21L13 -17L21 -11L27 -2L20 8L24 15L15 15L10 24L4 22L-4 26L-20 23L-25 15L-31 11L-27 3L-31 -4Z',
+      '#c47538',
+      2.7,
+    );
+    shape(
+      'M-23 -13L-8 -17L10 -14L9 -7L17 -4L12 0L20 4L11 10L15 14L5 20L-16 17L-24 10L-20 4L-26 -3Z',
+      '#ffba48',
+    );
+    shape(
+      'M-27 -11L-16 -5L-16 3L-24 0Z M-14 -4L6 -13L16 -10L9 -6L10 -4L1 3L-11 3Z M-19 6L-15 1L-6 5L-9 8L-14 6L-18 8Z',
+      ink,
+    );
+    line('M-24 -6L-18 -2 M-10 -1L4 -6', '#fff780', 2.8);
+    shape('M8 5L21 -3L18 3L11 7L17 6L9 11Z M-13 -17L-2 -16L-8 -9Z', '#5c2a26');
+    shape('M-26 9Q-8 12 7 5L3 18L-12 20L-22 16Z', ink, 2);
+    shape(
+      'M-24 15Q-33 10 -32 1L-19 12L-17 18Z M-8 15L7 1Q7 14 -7 20Z M-19 11L-14 15L-12 11L-10 14L-7 10L-17 10Z',
+      light,
+      1.6,
+    );
+    gleam(-6, -3, flash, '#fff');
+    ring(21, 6, 4.6);
+    at(11, -14, 0.5, 0.92, 1.1);
+    horn(false);
+    end();
+    end();
+    const x = -44 + 15 * wind - 29 * strike + 3 * step,
+      y = -14 + breath - 6 * wind - 19 * strike;
+    arm(-10, -29, x, y, false, true, false);
+    at(
+      x,
+      y,
+      0.08 + 0.12 * wind - 0.1 * strike + 0.03 * step - 0.49 * broken,
+      1.02 - 0.22 * strike - 0.21 * broken,
+      1.04 - 0.17 * broken,
+    );
+    lionShield(flash);
+    if (broken) {
+      const crack = 'M-11 -44L-7 -25L-15 -16L0 -7L-9 4L-2 21L-9 25L-4 43 M0 -7L13 -14L12 -20L25 -24';
+      line(crack, ink, 6);
+      line(crack, '#ff944d', 2.7);
+    }
+    end();
+    end();
+    end();
+  }
   return function drawMonster(context, p) {
     c = context;
     c.save();
@@ -846,6 +1340,13 @@ const drawMonster = (() => {
     if (type === 'warden') warden(t, m, wind, strike, hit, flash, rage);
     else if (type === 'oracle') oracle(t, m, wind, strike, hit, flash, rage);
     else if (type === 'wisp') wisp(t, m, wind, strike, hit, flash);
+    else if (type === 'lancer') lancer(t, m, wind, strike, hit, flash);
+    else if (type === 'bat') bat(t, m, wind, strike, hit, flash);
+    else if (type === 'shaman')
+      shaman(t, m, wind, strike, hit, flash, p.mode === 'orb' && (mode === 'wind' || mode === 'attack'));
+    else if (type === 'shield') shield(t, m, wind, strike, hit, flash, p.broken > 0 ? 1 : 0);
+    else if (type === 'bomber')
+      bomber(t, m, wind, strike, hit, flash, mode === 'attack' && u >= 0.26 ? ease((u - 0.66) / 0.32) : 1);
     else fighter(type, t, m, wind, strike, hit, flash);
     c.restore();
   };

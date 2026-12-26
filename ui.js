@@ -1,11 +1,11 @@
 function updateStage() {
-  $('#num').textContent = Math.floor(room / 3) + 1 + '-' + ((room % 3) + 1);
-  $('#place').textContent = areas[Math.floor(room / 3)];
+  $('#num').textContent = (hero.hard ? '修羅 ' : '') + (chapter() + 1) + '-' + (stage() + 1);
+  $('#place').textContent = areas[chapter()];
   $('#boss span').textContent = bosses[room]?.name || '';
   $('#boss').style.display = bosses[room] ? 'block' : 'none';
   $('#notice').style.opacity = 0;
-  $('#steps').innerHTML = [0, 1, 2]
-    .map((i) => '<i class="' + (i <= room % 3 ? 'lit' : '') + '"></i>')
+  $('#steps').innerHTML = [0, 1, 2, 3, 4, 5]
+    .map((i) => '<i class="' + (i <= stage() ? 'lit' : '') + '"></i>')
     .join('');
 }
 const portrait = $('#portrait').getContext('2d');
@@ -20,7 +20,7 @@ const pressed = new Map();
 let joy = null,
   timer,
   offers = [];
-const price = (i) => [60 + save.blade * 35, 55 + save.hp * 30, 35][i];
+const price = (i) => [90 + save.blade * 55, 80 + save.hp * 45, 52 + hero.tonics * 26][i];
 function notifyUser(message) {
   let box = $('#notice');
   box.textContent = message;
@@ -36,21 +36,27 @@ function gauges() {
     h.energy,
     h.pots,
     h.pursuit > 0,
+    h.finisher > 0,
     h.link > 0,
     h.cd,
     save.gold,
     room,
     combo,
-    bosses[room] && enemies[0]?.hp,
+    bosses[room] && enemies.find((e) => e.chief)?.hp,
     h.artCD,
     h.weapon,
-    h.iai,
+    h.parryCD,
+    wave,
+    Math.ceil(bountyTime),
+    Math.ceil(assaultTimer),
+    parryCue(),
     h.phase,
     Math.floor(approach * 10),
     h.chargeTime,
     started,
     h.x < 262,
-    h.x > W - 350,
+    h.x > W - 410,
+    enemies.some((e) => e.hp > 0 && e.x > W - 420 && e.y > H * 0.65),
     h.y > H * 0.67,
   ].join();
   if (gauges.last === signature) return;
@@ -62,16 +68,18 @@ function gauges() {
   $('#lv').textContent = 'Lv.' + (room + 1);
   $('#heal strong').textContent = h.pots;
   $('#heal i').style.opacity = h.pots ? 1 : 0.35;
-  $('#skill').classList.toggle('ready', h.energy >= 100);
-  $('#skill').classList.toggle('follow', h.link > 0 && h.energy >= 100);
-  $('#attack').classList.toggle('follow', h.pursuit > 0);
+  $('#skill').classList.toggle('ready', h.school !== 3 && h.energy >= 100);
+  $('#skill').classList.toggle('follow', h.link > 0 && h.school !== 3 && h.energy >= 100);
+  $('#attack').classList.toggle('follow', h.pursuit > 0 || h.finisher > 0);
+  $('#attack').classList.toggle('mastery', h.finisher > 0);
   function cooldown(id, fraction, label) {
     let layer = $(id + ' em');
     layer.style.background =
       fraction > 0 ? 'conic-gradient(#090918ce ' + fraction * 100 + '%,transparent 0)' : 'none';
     layer.textContent = fraction > 0 ? label : '';
   }
-  cooldown('#skill', 1 - h.energy / 100, Math.floor(h.energy) + '%');
+  if (h.school === 3) cooldown('#skill', 1, '封');
+  else cooldown('#skill', 1 - h.energy / 100, Math.floor(h.energy) + '%');
   cooldown('#dash', h.cd / (1.26 * h.haste), h.cd.toFixed(1));
   const streak = $('#streak');
   if (streak.dataset.n !== String(combo)) {
@@ -81,26 +89,54 @@ function gauges() {
   const charging = h.phase === 'charge',
     level = charging ? artLevel() : 0;
   const art = $('#art');
-  art.classList.toggle('perfect', level === 3 || (h.weapon === 'katana' && h.iai === 3));
-  art.querySelector('b').textContent = charging
-    ? level === 3
-      ? '放！'
-      : h.weapon === 'bow' && h.chargeTime > 0.85
-        ? '已過時機'
-        : level + ' 段'
-    : h.weapon === 'katana'
-      ? '居合 ' + h.iai + '/3'
+  const iai = h.weapon === 'katana',
+    cue = parryCue();
+  art.classList.toggle('perfect', level === 3 || (iai && cue));
+  $('#parry').classList.toggle('perfect', cue);
+  art.querySelector('b').textContent = iai
+    ? '居合'
+    : charging
+      ? level === 3
+        ? '放！'
+        : h.weapon === 'bow' && h.chargeTime > 0.85
+          ? '已過時機'
+          : level + ' 段'
       : '武技';
-  cooldown('#art', h.artCD / arts[h.weapon].cooldown, h.artCD.toFixed(1));
+  cooldown(
+    '#art',
+    iai ? h.parryCD / 1.02 : h.artCD / arts[h.weapon].cooldown,
+    (iai ? h.parryCD : h.artCD).toFixed(1),
+  );
+  cooldown('#parry', h.parryCD / 1.02, h.parryCD.toFixed(1));
+  $('#mission').textContent = bosses[room]
+    ? ''
+    : (elite ? '精英・' : '') +
+      modes[mission] +
+      '　' +
+      (wave + 1) +
+      ' / ' +
+      lines.length +
+      (bountyTime > 0
+        ? '　' + Math.ceil(bountyTime) + ' 秒'
+        : mission === 3 && wave + 1 < lines.length && !needEssence()
+          ? '　增援 ' + Math.max(0, Math.ceil(assaultTimer)) + ' 秒'
+          : '');
   const incoming = $('#incoming');
   incoming.textContent = started
     ? ''
     : (bosses[room] ? '頭目戰' : elite ? '精英戰' : '敵襲') + '　' + Math.ceil(approach);
   if (bosses[room])
-    $('#boss b').style.width = (enemies[0] ? (enemies[0].hp / enemies[0].max) * 100 : 0) + '%';
+    $('#boss b').style.width = (100 * (enemies.find((e) => e.chief)?.hp || 0)) / bosses[room].hp + '%';
   for (let b of document.querySelectorAll('.act,#stick')) {
     const left = b === stick;
-    b.style.opacity = started && (left ? h.x < 262 : h.x > W - 350) && h.y > H * 0.67 ? 0.47 : 1;
+    b.style.opacity =
+      started &&
+      (left
+        ? h.x < 262 && h.y > H * 0.67
+        : (h.x > W - 410 && h.y > H * 0.67) ||
+          enemies.some((e) => e.hp > 0 && e.x > W - 420 && e.y > H * 0.65))
+        ? 0.52
+        : 1;
   }
 }
 function syncWeapon() {
@@ -113,54 +149,30 @@ function syncWeapon() {
     Math.floor(arts[id].icon / 4) * 50 +
     '%';
   $('#art i').className = 'tile perk';
-  $('#art').setAttribute('aria-label', arts[id].name + '・長按蓄力');
+  $('#parry').hidden = id === 'katana';
+  $('#art').setAttribute('aria-label', id === 'katana' ? '居合彈反' : arts[id].name + '・長按蓄力');
   $('#weapon span').textContent = w.name;
   $('#attack i').className = $('#weapon i').className = 'tile gear ' + id;
   $('#attack').setAttribute('aria-label', w.name + (id === 'bow' ? '連射' : '連斬'));
 }
 function syncSchool() {
-  $('#school span').textContent = school().name;
+  $('#school span').textContent =
+    hero.school === 3 ? '待覺醒' : school().name + ' ' + hero.seals[hero.school];
   $('#school svg').style.color = school().color;
   $('#skill i').className = 'tile fire ' + school().icon;
 }
-function finishRoom() {
-  if (hero.hp <= 0 || room === 8) {
-    save.runs++;
-    if (hero.hp > 0) save.wins++;
-  }
-  save.best = Math.max(save.best, room + Number(hero.hp > 0));
-  store();
-  if (hero.hp <= 0) {
-    snd.play('defeat');
-    openMenu('defeat');
-    return;
-  }
-  if (room === 8) {
-    snd.play('victory');
-    openMenu('victory');
-    return;
-  }
-  snd.play('level');
-  const pool = upgrades.filter(
-    ({ name }) =>
-      !(
-        (name === '劍氣' && hero.wave) ||
-        (name === '絕命' && hero.crit >= 0.85) ||
-        (name === '飲血' && hero.drain >= 2) ||
-        (name === '返魂' && hero.revive)
-      ),
+function parryCue() {
+  if (hero.parryCD > 0) return false;
+  return (
+    enemies.some((e) => e.hp > 0 && incoming(e)) ||
+    shots.some(
+      (s) =>
+        !s.arrow &&
+        !s.wave &&
+        Math.hypot(hero.x - s.x, (hero.y - s.y) * 1.45) < 126 &&
+        (hero.x - s.x) * s.vx + (hero.y - s.y) * s.vy > 0,
+    )
   );
-  offers = [];
-  for (let i = 0; i < 3; i++) {
-    const subset = i === 0 && (elite || bosses[room]) ? pool.filter((u) => u.rank > 0) : pool;
-    const choice = subset[Math.floor(Math.random() * subset.length)];
-    offers.push(choice);
-    pool.splice(pool.indexOf(choice), 1);
-  }
-  if ([0, 1, 2, 4, 5, 7].includes(room) || elite) {
-    rollTreasure();
-    openMenu('chest');
-  } else openMenu('level');
 }
 const btn = (id, label, css = 'secondary') =>
   '<button class="' + css + '" data-do="' + id + '">' + label + '</button>';
@@ -184,6 +196,8 @@ function content() {
     g
       ? ranks[g.tier] + '・' + g.relic.name + '　' + g.relic.label + ' +' + Math.round(g.bonus * 100) + '%'
       : '初始裝備';
+  if (menu === 'market') return marketContent();
+  if (menu === 'essence') return sealContent();
   if (menu === 'chest')
     return (
       head('戰利寶箱') +
@@ -219,19 +233,22 @@ function content() {
   if (menu === 'route') {
     return (
       head('選擇路線') +
-      p('下一場・' + areas[Math.floor((room + 1) / 3)]) +
+      p('下一場・' + areas[Math.floor((room + 1) / roomsPerChapter)]) +
       row(
         btn(
           'rest',
-          icon('heal') + '<h3>休息之路</h3>' + p('回復額外 25% 生命') + '<small>一般戰鬥</small>',
+          icon('heal') +
+            '<h3>休息之路</h3>' +
+            p('回復額外 ' + restRecovery() + '% 生命') +
+            '<small>一般戰鬥</small>',
           'card',
         ) +
           btn(
             'elite',
             icon(7) +
               '<h3>精英之路</h3>' +
-              p(room === 2 ? '強敵出沒，小心落雷' : '強敵出沒，小心地火') +
-              '<small>傳說兵器・保底稀有強化</small>',
+              p(Math.floor((room + 1) / 6) === 1 ? '多一波強敵，避開落雷' : '多一波強敵，避開地火') +
+              '<small>+80 金幣・保底稀有強化</small>',
             'card',
           ),
       )
@@ -254,41 +271,14 @@ function content() {
       '</b>' +
       p(arts[id].tip) +
       '</div></div>' +
+      p(masteryHint()) +
       p('第三擊・' + w.finisher + '　／　閃避追擊・' + followUps[id][0]) +
       p('在攻擊命中一刻閃避，回復 15 刀氣，武技冷卻減 1 秒。') +
       p('每局從大刀開始，只有開寶箱時可以換武器。') +
       row(btn('moves', '連招秘笈') + btn('close', '返回戰場', 'main'))
     );
   }
-  if (menu === 'schools') {
-    return (
-      close +
-      head('選擇流派') +
-      p('自由切換流派，保留現有刀氣與強化') +
-      row(
-        schools
-          .map((k, i) =>
-            btn(
-              'school' + i,
-              icon('fire ' + k.icon) +
-                '<h3>' +
-                k.name +
-                '</h3>' +
-                p(k.desc) +
-                '<small>絕技・' +
-                k.skill +
-                '</small>' +
-                p(k.effect) +
-                '<div class="tag">' +
-                (save.school === i ? '◆  使用中' : '選用') +
-                '</div>',
-              'card school ' + (save.school === i ? 'selected' : ''),
-            ),
-          )
-          .join(''),
-      )
-    );
-  }
+  if (menu === 'schools') return schoolContent(close);
   if (menu === 'bag') {
     let perks = [...new Set(h.perks)]
       .map(
@@ -310,11 +300,11 @@ function content() {
           h.pots,
       ) +
       '<hr>' +
-      p(perks || '完成每一場戰鬥，即可選取本局強化') +
+      p('鍛造 +' + h.forge + '　｜　' + (perks || '過關可學武，第三、五關遇到鐵匠')) +
       row(
         ['淬鍊武器', '鍛鍊體魄', '回復藥']
           .map((name, i) => {
-            let cap = [save.blade, save.hp, h.pots][i] >= (i === 2 ? 5 : 8);
+            let cap = i === 2 ? h.tonics >= 4 : [save.blade, save.hp][i] >= 8;
             return (
               '<button class="shop" data-do="buy' +
               i +
@@ -324,7 +314,7 @@ function content() {
               icon(['gear ' + hero.weapon, 2, 'heal'][i]) +
               name +
               '<div>' +
-              ['永久・' + save.blade + '/8', '永久・' + save.hp + '/8', '本局・' + h.pots + '/5'][i] +
+              ['永久・' + save.blade + '/8', '永久・' + save.hp + '/8', '本局已購・' + h.tonics + '/4'][i] +
               '</div>' +
               p(['武器傷害 +3%', '生命上限 +4', '回復 45% 生命'][i]) +
               '<span>' +
@@ -334,7 +324,7 @@ function content() {
           })
           .join(''),
       ) +
-      row(btn('weapons', '武器詳情') + btn('schools', '切換流派') + btn('close', '返回戰場', 'main'))
+      row(btn('weapons', '武器詳情') + btn('schools', '流派武學') + btn('close', '返回戰場', 'main'))
     );
   }
   if (menu === 'moves') {
@@ -358,7 +348,7 @@ function content() {
       .map(
         ([name, desc], i) =>
           '<div class="move ' +
-          (i === save.school ? 'active' : '') +
+          (i === hero.school ? 'active' : '') +
           '">' +
           icon('fire ' + schools[i].icon) +
           '<div><b>' +
@@ -373,7 +363,9 @@ function content() {
     return (
       close +
       head('連招秘笈') +
-      '<p class="artTip">按住武技 → 放開　｜　' +
+      '<p class="artTip">' +
+      (h.weapon === 'katana' ? '金光時按居合' : '按住武技 → 放開') +
+      '　｜　' +
       arts[h.weapon].name +
       '・' +
       arts[h.weapon].tip +
@@ -384,7 +376,7 @@ function content() {
       '</section><section><h3>第三擊或武技 → 絕技</h3>' +
       p('命中後 1.65 秒內，消耗滿格刀氣') +
       links +
-      '<div class="tip">閃避接武技，傷害 +20%。<br>精準閃避，回復 15 刀氣，武技冷卻減 1 秒。</div></section></div>' +
+      '<div class="tip">閃避接武技，傷害 +20%。<br>金光時按彈反，地火及爆炸須閃避。</div></section></div>' +
       row(btn('pause', '操作說明') + btn('close', '返回戰場', 'main'))
     );
   }
@@ -397,7 +389,8 @@ function content() {
       '<div class="guide">' +
       p('<b>移動</b>左側搖桿　／　W A S D 或方向鍵') +
       p('<b>攻擊</b>按住武器掣連擊　／　J') +
-      p('<b>武技</b>長按蓄力，放開出招　／　I') +
+      p('<b>武技</b>長按蓄力　／　I　（太刀為居合）') +
+      p('<b>彈反</b>金光時按，擋近攻或飛彈　／　U') +
       p('<b>閃避</b>藍色疾影穿過攻擊　／　K') +
       p('<b>絕技</b>藍條滿時按龍首　／　L') +
       p('<b>回復</b>綠色藥水回復生命　／　H') +
@@ -409,18 +402,20 @@ function content() {
             ? btn('fullscreen', document.fullscreenElement ? '退出全屏' : '全螢幕', 'flag')
             : ''),
       ) +
-      row(btn('moves', '連招秘笈') + btn('confirm', '重新挑戰') + btn('close', '繼續戰鬥', 'main'))
+      row(btn('moves', '連招秘笈') + btn('confirm', '重開／修羅') + btn('close', '繼續戰鬥', 'main'))
     );
   }
   if (menu === 'confirm')
     return (
       head('重新挑戰？') +
       p('本局強化將會重置，金幣及永久升級會保留。') +
-      row(btn('pause', '取消') + btn('reset', '重新挑戰', 'main'))
+      p('修羅每個普通關多一波敵人，頭目全程有機關。') +
+      p('敵人攻擊更強，過關回血減半，擊殺金幣 +25%。') +
+      row(btn('pause', '取消') + btn('reset', '普通開局', 'main') + btn('hard', '修羅開局', 'danger'))
     );
   if (menu === 'level') {
     return (
-      head('戰魂覺醒') +
+      head([1, 4].includes(stage()) ? '研習武學' : '戰魂覺醒') +
       p(
         $('#num').textContent +
           '　' +
@@ -451,22 +446,25 @@ function content() {
           )
           .join(''),
       ) +
-      p(
-        '選擇一項強化，進入' +
-          (bosses[room + 1] ? bosses[room + 1].name : bosses[room] ? '分岔路' : '下一場戰鬥') +
-          '　・　生命回復 15%',
-      )
+      '<div class="reroll">' +
+      p((elite ? '精英 +80 金　' : '') + '回復 ' + roomRecovery() + '% 生命　' + coins(save.gold)) +
+      '<button class="flag" data-do="reroll" ' +
+      (redraws || save.gold < rerollCost() ? 'disabled' : '') +
+      '>' +
+      (redraws ? '已重抽' : '重抽 ' + coins(rerollCost())) +
+      '</button></div>'
     );
   }
   return (
     head(menu === 'victory' ? '鬼王伏誅' : '力戰而殞') +
     p(
       menu === 'victory'
-        ? '鬼城重歸寂靜，九場試煉完成。'
+        ? '鬼城重歸寂靜，十八場試煉完成。'
         : $('#num').textContent + '　' + $('#place').textContent + '　・　' + s.name,
     ) +
     '<hr>' +
     p('擊破 ' + kills + ' 隻　　最高 ' + record + ' 連擊　　戰鬥 ' + Math.ceil(elapsed) + ' 秒') +
+    p('彈反 ' + hero.parries + ' 次　　收入 ' + hero.earned + '　　花費 ' + hero.spent) +
     p(coins(save.gold) + '　金幣及永久升級已保留') +
     p(
       '本機紀錄　' +
@@ -477,13 +475,14 @@ function content() {
         Math.round((100 * save.wins) / save.runs) +
         '%',
     ) +
-    row(btn('reset', '再戰鬼城', 'main'))
+    row(btn('reset', '普通再戰', 'main') + btn('hard', '修羅再戰', 'danger'))
   );
 }
 function openMenu(name) {
   cancelCharge();
   stopInput();
   menu = name;
+  modal.dataset.menu = name;
   shade.hidden = false;
   modal.innerHTML = content();
   if (['pause', 'moves', 'confirm', 'schools', 'weapons', 'bag'].includes(name)) snd.pause(true);
@@ -496,6 +495,11 @@ function closeMenu() {
   snd.pause(false);
 }
 function command(key) {
+  if (key === 'refine') return refineSeal();
+  if (key.startsWith('seal')) return learnSeal(Number(key.at(-1)));
+  if (key === 'reroll') return reroll();
+  if (key.startsWith('stock')) return purchase(Number(key.at(-1)));
+  if (key === 'leave' && menu === 'market') return advanceReward();
   if (key === 'unseal' && menu === 'chest') {
     if (opening) return;
     opening = 0.001;
@@ -508,15 +512,15 @@ function command(key) {
   }
   if ((key === 'elite' || key === 'rest') && menu === 'route') {
     elite = key === 'elite';
-    if (!elite) heal(Math.ceil(hero.max * 0.25));
+    if (!elite) heal(Math.ceil((hero.max * restRecovery()) / 100));
     closeMenu();
     enter(room + 1);
     fade = 1;
     return;
   }
-  if (key === 'reset') {
+  if (key === 'reset' || key === 'hard') {
     closeMenu();
-    reset();
+    reset(key === 'hard');
     fade = 1;
   } else if (key === 'close') closeMenu();
   else if (key === 'fx' || key === 'music') {
@@ -529,15 +533,9 @@ function command(key) {
       ? document.exitFullscreen()
       : document.documentElement.requestFullscreen()
     ).catch(() => {});
-  } else if (key.startsWith('school') && key !== 'schools') {
-    save.school = Number(key.at(-1));
-    store();
-    syncSchool();
-    closeMenu();
-    notifyUser(school().name + '・' + school().skill);
   } else if (key.startsWith('buy')) {
     let i = Number(key.at(-1));
-    if (save.gold < price(i) || [save.blade, save.hp, hero.pots][i] >= (i === 2 ? 5 : 8)) return;
+    if (save.gold < price(i) || [save.blade, save.hp, hero.tonics][i] >= (i === 2 ? 4 : 8)) return;
     gain(-price(i));
     if (i === 0) {
       save.blade++;
@@ -548,24 +546,21 @@ function command(key) {
       hero.max += 4;
       heal(4);
     }
-    if (i === 2) hero.pots++;
+    if (i === 2) {
+      hero.pots++;
+      hero.tonics++;
+    }
     store();
     modal.innerHTML = content();
     gauges();
   } else if (key.startsWith('pick')) {
     if (menu !== 'level') return;
     let offer = offers[Number(key.at(-1))];
-    hero.perks.push(offer.name);
-    offer.apply();
-    heal(Math.ceil(hero.max * 0.15));
-    elite = false;
-    if (bosses[room]) {
-      openMenu('route');
-      return;
-    }
-    closeMenu();
-    enter(room + 1);
-    fade = 1;
+    if (!offer) return;
+    buyTechnique(offer);
+    heal(Math.ceil((hero.max * roomRecovery()) / 100));
+    advanceReward();
+    return;
   } else openMenu(key);
   snd.play('select');
 }
@@ -657,6 +652,12 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (menu) {
+    if (menu === 'essence' && hero.seals.includes(4) && Number(k) === sealChoices.length + 1)
+      return refineSeal();
+    if (menu === 'essence' && sealChoices[Number(k) - 1] != null)
+      return learnSeal(sealChoices[Number(k) - 1]);
+    if (menu === 'market' && k === 'enter') return command('leave');
+    if (menu === 'level' && k === 'r') return reroll();
     if (menu === 'chest' && (k === 'enter' || k === ' ')) return command('unseal');
     if (menu === 'loot' && ['1', '2'].includes(k)) return command(k === '1' ? 'sell' : 'take');
     if (menu === 'route' && ['1', '2'].includes(k)) return command(k === '1' ? 'rest' : 'elite');
@@ -678,7 +679,16 @@ window.addEventListener('keydown', (e) => {
   }
   keys.add(k);
   if (['a', 's', 'w', 'd', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) started = true;
-  let name = { i: 'art', j: 'attack', ' ': 'attack', k: 'dash', l: 'skill', h: 'heal', shift: 'dash' }[k];
+  let name = {
+    u: 'parry',
+    i: 'art',
+    j: 'attack',
+    ' ': 'attack',
+    k: 'dash',
+    l: 'skill',
+    h: 'heal',
+    shift: 'dash',
+  }[k];
   if (name) action(name);
 });
 window.addEventListener('keyup', (e) => {
@@ -705,6 +715,12 @@ let last = performance.now(),
 function frame(t) {
   const delta = Math.min(0.083, (t - last) * 0.001);
   last = t;
+  if (menu === 'market' && innerWidth > innerHeight) {
+    const c = $('#merchant').getContext('2d');
+    c.setTransform(2, 0, 0, 2, 320, 320);
+    c.clearRect(-160, -160, 320, 320);
+    drawMerchant(c, t / 1000);
+  }
   if (menu === 'chest' && innerWidth > innerHeight) {
     const c = $('#lid').getContext('2d');
     c.setTransform(2, 0, 0, 2, 320, 240);
@@ -728,3 +744,132 @@ reset();
 syncSchool();
 snd.set(save.music, save.fx);
 requestAnimationFrame(frame);
+
+function sealContent() {
+  const h = hero;
+  let cards = sealChoices
+    .map((i) => {
+      const before = h.seals[i],
+        s = schools[i],
+        levels = [...h.seals];
+      levels[i]++;
+      const mix = !before && fusion(levels);
+      const intro = h.school === 3;
+      const details = intro
+        ? '絕技・' + s.skill
+        : mix
+          ? '合流・' + mix.name
+          : before
+            ? '精進至 ' + (before + 1) + ' 階'
+            : '副流派';
+      return btn(
+        'seal' + i,
+        icon('fire ' + s.icon) +
+          '<h3>' +
+          s.name +
+          '</h3><small>' +
+          details +
+          '</small><p>' +
+          sealEffects[i][before] +
+          '</p><p class="sub">' +
+          (intro ? s.effect : mix ? mix.text : '主流派絕技保留') +
+          '</p>',
+        'card seal',
+      );
+    })
+    .join('');
+  if (hero.seals.includes(4))
+    cards += btn(
+      'refine',
+      icon(4) +
+        '<h3>煉魂</h3><small>凝聚刀氣</small><p>絕技傷害 +22%</p><p class="sub">保留現有流派及階級</p>',
+      'card seal',
+    );
+  return (
+    '<h2>元素入魂</h2><p>' +
+    (h.school === 3 ? '擊退首波，選一枚魂印，決定本局絕技' : '本局最多兩派，重複吸收可升至四階') +
+    '</p><div class="row">' +
+    cards +
+    '</div><p>選好後迎戰下一波　・　戰鬥已暫停</p>'
+  );
+}
+function schoolContent(close) {
+  const h = hero,
+    f = fusion();
+  const cards = schools
+    .slice(0, 3)
+    .map((s, i) => {
+      const n = h.seals[i];
+      return (
+        '<section class="sealBook ' +
+        (n ? '' : 'locked') +
+        '">' +
+        icon('fire ' + s.icon) +
+        '<h3>' +
+        s.name +
+        '</h3><b>' +
+        (n ? (i === h.school ? '主流・' + s.skill : '副流派') + '　' + n + ' 階' : '尚未獲取') +
+        '</b>' +
+        sealEffects[i]
+          .map((t, k) => '<p class="' + (k < n ? 'owned' : '') + '">' + (k + 1) + '　' + t + '</p>')
+          .join('') +
+        '</section>'
+      );
+    })
+    .join('');
+  return (
+    close +
+    '<h2>流派秘卷</h2><p>' +
+    (f ? f.name + '　' + f.text : '每章第 1、4 關首波後獲取元素，兩派合流可習得新招') +
+    '</p><div class="row">' +
+    cards +
+    '</div><p>已學武學　' +
+    (books
+      .filter((b) => h.moves.has(b.id))
+      .map((b) => b.name)
+      .join('、') || '第 2、5 關過關後可習得') +
+    '</p>' +
+    btn('moves', '連招秘笈') +
+    '　' +
+    btn('close', '返回戰場', 'main')
+  );
+}
+function marketContent() {
+  const items = stock
+    .map((t, i) => {
+      const lock = t.disabled?.(),
+        disabled = t.sold || lock || t.price > save.gold;
+      return (
+        '<button class="goods" data-do="stock' +
+        i +
+        '" ' +
+        (disabled ? 'disabled' : '') +
+        '>' +
+        icon(t.icon) +
+        '<div><b>' +
+        t.name +
+        '</b><p>' +
+        t.desc +
+        '</p></div><strong>' +
+        (t.sold ? '售罄' : lock ? '已滿' : coins(t.price)) +
+        '</strong></button>'
+      );
+    })
+    .join('');
+  return (
+    '<h2>狸火鍛坊</h2><p>每樣限購一次　　鍛造 +' +
+    hero.forge +
+    '　　生命 ' +
+    hero.hp +
+    ' / ' +
+    hero.max +
+    '　　持有 ' +
+    coins(save.gold) +
+    '</p><div class="bazaar"><div><canvas id="merchant" width="640" height="640"></canvas><p class="unlock">' +
+    masteryHint().replace('　', '<br>').split('，')[0] +
+    '</p></div><div>' +
+    items +
+    '</div></div>' +
+    btn('leave', bosses[room + 1] ? '挑戰頭目' : '繼續前進', 'main')
+  );
+}

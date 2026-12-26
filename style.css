@@ -1,6 +1,6 @@
 @font-face {
   font-family: brush;
-  src: url(assets/brush.woff?v=4);
+  src: url(assets/brush.woff?v=5);
 }
 * {
   box-sizing: border-box;
@@ -888,6 +888,18 @@ hr {
   font: bold 23px var(--title);
   z-index: 1;
 }
+#attack.mastery:before {
+  content: '奧義';
+  background: #642619;
+  color: #fffbc3;
+}
+.unlock {
+  color: #ffd887;
+  font-size: 21px;
+}
+#modal[data-menu='essence'] .row:has(button:nth-child(3)) .card {
+  width: 312px;
+}
 #skill.follow:before {
   content: '連攜';
 }
@@ -949,7 +961,8 @@ hr {
   --y: 222px;
   --d: 100px;
 }
-#art b {
+#art b,
+#parry b {
   position: absolute;
   bottom: -8px;
   border: 1px solid #ffe49e;
@@ -1043,4 +1056,220 @@ hr {
 }
 #modal .move {
   padding: 7px 14px;
+}
+#steps {
+  gap: 23px;
+}
+#steps:before {
+  width: 192px;
+}
+#school {
+  font-size: 22px;
+  letter-spacing: 1px;
+  gap: 5px;
+}
+#mission:not(:empty) {
+  position: absolute;
+  top: 110px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, #1e1216e8 20%, #231019f2 80%, transparent);
+  padding: 5px 56px;
+  font: bold 25px var(--title);
+  text-shadow: 0 2px #100919;
+  letter-spacing: 1.5px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#parry {
+  --x: 332px;
+  --y: 194px;
+  --d: 97px;
+}
+#parry[hidden] {
+  display: none;
+}
+#parry i {
+  background-position: 33.3333% 100%;
+}
+#parry.perfect {
+  outline: 5px solid #ffffb6;
+  box-shadow: 0 0 32px 11px #ffaa0a;
+}
+#parry.perfect b,
+#art.perfect b {
+  color: #3e1704;
+  background: #ffdb73;
+}
+.sealed {
+  filter: grayscale(1);
+}
+#modal[data-menu='pause'] .guide p {
+  line-height: 1.56;
+}
+#modal[data-menu='bag'] {
+  padding: 24px 34px;
+}
+#modal[data-menu='bag'] > p {
+  max-width: 922px;
+  font-size: 20px;
+  line-height: 1.42;
+}
+#modal[data-menu='bag'] hr {
+  margin: 9px auto;
+}
+#modal[data-menu='bag'] .row {
+  margin-top: 18px;
+}
+#modal[data-menu='bag'] .shop {
+  padding: 16px;
+}
+.sealBook {
+  border: 2px solid #a46b3e;
+  background: linear-gradient(#5f3428a3, #201520);
+  padding: 18px 10px;
+  width: 286px;
+  border-radius: 7px;
+}
+.sealBook .tile {
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 10px;
+  outline: 2px solid #eec678;
+}
+.sealBook b {
+  color: #ffce69;
+  font-size: 21px;
+}
+.sealBook p {
+  font-size: 18px;
+  line-height: 1.56;
+  margin: 9px auto 0;
+  color: #b6a499;
+}
+.sealBook .owned {
+  color: #fff0b6;
+}
+.sealBook.locked {
+  border-color: #725349;
+  background: #18131d;
+}
+.sealBook.locked b {
+  color: #beb1ac;
+}
+.sealBook.locked .tile {
+  filter: saturate(0.55);
+}
+#modal[data-menu='schools'] {
+  padding: 22px 36px;
+}
+#modal[data-menu='schools'] > .row {
+  margin-top: 14px;
+}
+#modal[data-menu='schools'] > p {
+  font-size: 20px;
+  max-width: 950px;
+}
+#modal[data-menu='schools'] h3 {
+  font-size: 29px;
+}
+.seal {
+  width: 350px;
+}
+.seal small {
+  margin: 8px auto;
+  color: #ffcf70;
+  font-size: 23px;
+}
+.seal p {
+  max-width: 310px;
+}
+.seal p.sub {
+  font-size: 19px;
+  color: #8eeaff;
+}
+#modal[data-menu='level'] .row {
+  margin-top: 14px;
+}
+.reroll {
+  display: flex;
+  justify-content: center;
+  gap: 35px;
+  align-items: center;
+  margin-top: 19px;
+}
+.reroll button {
+  height: 55px;
+}
+.flag:disabled {
+  opacity: 0.52;
+}
+.bazaar {
+  display: grid;
+  grid-template-columns: 302px 562px;
+  align-items: center;
+  gap: 22px;
+  margin: 12px auto 22px;
+}
+#merchant {
+  display: block;
+  width: 302px;
+  height: 302px;
+  margin: -16px auto 0;
+}
+.goods {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 2px solid #b78349;
+  border-radius: 8px;
+  padding: 12px 16px;
+  width: 100%;
+  text-align: left;
+  background: linear-gradient(115deg, #593630, #30202a 70%);
+  height: 94px;
+}
+.goods + .goods {
+  margin-top: 8px;
+}
+.goods:disabled {
+  background: #17131b;
+  border-color: #67444a;
+}
+.goods:disabled strong {
+  color: #beaba5;
+}
+.goods:disabled i {
+  filter: grayscale(0.8);
+}
+.goods .tile {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  outline: 2px solid #d49857;
+}
+.goods strong {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  flex: none;
+  color: #ffcc6a;
+}
+.goods b {
+  color: #ffe5b0;
+  font: bold 26px var(--title);
+}
+.goods p {
+  font-size: 19px;
+  line-height: 1.32;
+  max-width: 330px;
+}
+.danger {
+  background: linear-gradient(#87262b, #491223);
+  color: #ffe39b;
+  border: 2px solid #da9263;
+  padding: 12px 32px;
+  border-radius: 6px;
+  font: bold 26px var(--title);
 }
